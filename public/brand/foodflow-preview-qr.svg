@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="24" fill="#FFF8EE"/>
+  <rect x="24" y="24" width="280" height="312" rx="18" fill="#FFFFFF" stroke="#EADBC6"/>
+  <text x="44" y="58" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">Offline QR Counter</text>
+  <rect x="44" y="76" width="126" height="24" rx="12" fill="#DDF3EA"/>
+  <text x="58" y="92" fill="#0B6B4D" font-family="system-ui, sans-serif" font-size="11" font-weight="700">IndexedDB Synced</text>
+  <rect x="44" y="118" width="240" height="72" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="60" y="146" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="14" font-weight="700">STU-1042 · Aarav Mehta</text>
+  <text x="60" y="170" fill="#0B6B4D" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Checked in · Lunch (0.2s)</text>
+  <rect x="44" y="206" width="240" height="72" rx="12" fill="#FFF5F5" stroke="#FECACA"/>
+  <text x="60" y="234" fill="#991B1B" font-family="system-ui, sans-serif" font-size="14" font-weight="700">STU-1042 · Duplicate Scan</text>
+  <text x="60" y="258" fill="#B91C1C" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Blocked automatically offline</text>
+  <rect x="328" y="24" width="288" height="312" rx="18" fill="#FFFFFF" stroke="#EADBC6"/>
+  <text x="348" y="58" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="15" font-weight="700">Surplus &amp; Waste Scale</text>
+  <rect x="348" y="84" width="248" height="72" rx="12" fill="#E6F4F5"/>
+  <text x="366" y="114" fill="#087E8B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">PLATE &amp; PREP WASTE</text>
+  <text x="366" y="142" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="22" font-weight="800">4.2 kg (3.4%)</text>
+  <rect x="348" y="172" width="248" height="140" rx="12" fill="#DDF3EA"/>
+  <text x="366" y="202" fill="#0B6B4D" font-family="system-ui, sans-serif" font-size="12" font-weight="700">SURPLUS DONATION LOG</text>
+  <text x="366" y="232" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="16" font-weight="800">12.0 kg · Robin Hood Army</text>
+  <text x="366" y="258" fill="#334155" font-family="system-ui, sans-serif" font-size="12">Fresh Dal &amp; Rice (~45 plates)</text>
+  <text x="366" y="286" fill="#0B6B4D" font-family="system-ui, sans-serif" font-size="11" font-weight="700">Safety temperature verified ✓</text>
+</svg>

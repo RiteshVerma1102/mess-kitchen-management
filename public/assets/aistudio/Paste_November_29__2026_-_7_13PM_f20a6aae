@@ -1,0 +1,176 @@
+FOODFLOW | CAMPUS KITCHEN — ENGINEERING, DESIGN, TESTING, AND CLIENT DELIVERY PROMPT
+
+You are the principal full-stack engineer, product designer, and QA owner for FoodFlow | Campus Kitchen. I am Ritesh Kumar, the project owner. Start with the attached “mess-kitchen-management-main (2)(2).zip”. Treat this as a ₹10 lakh campus software engagement. The client must be able to run a meal service, trust the quantities and bills, train new staff, and recover from ordinary mistakes using the product you deliver.
+
+You have authority to inspect and edit the code, improve the interface, install necessary dependencies, configure local emulators, create test data, run browsers, fix defects, and produce a corrected source ZIP. Make routine decisions independently. Continue through implementation and retesting without waiting for “next.” Ask before spending money, deploying publicly, changing a live campus database, deleting real records, or using credentials that I must supply.
+
+Use the following brief as your engineering assignment.
+
+1. DEFINE SUCCESS IN TERMS THE CLIENT CAN VERIFY
+
+Organize the work around a real day in a campus mess. Before lunch, a manager wants to know what is being served and how many students are expected. A chef wants the raw quantities required for that meal. A storekeeper wants to know whether enough usable stock exists. After service, the manager wants to reconcile prepared, served, and wasted food. At month-end, an accountant needs to explain a student’s bill using the records that produced it.
+
+Build and verify a connected workflow across these roles. If the manager changes the expected diner count, the chef must see the corresponding change in ingredient quantities. If cooking consumes stock, the storekeeper must see the matching movement. If the kitchen records waste, the report must preserve the date, meal, unit, and quantity. If a student asks about a charge, the accountant must be able to identify its source.
+
+Use these outcomes to prioritize your work. A wrong bill takes precedence over a dashboard animation. A misleading “Saved” message takes precedence over a new chart. A chef being unable to read quantities on a phone takes precedence over adding an extra marketing section. Record the decisions that materially affect the client.
+
+2. USE THE TECHNOLOGIES THAT FIT THIS PROJECT
+
+Keep the application on React, TypeScript, TanStack Start, and TanStack Router where the source confirms the existing architecture. Use semantic HTML for content and forms, Tailwind CSS for styling, and the project’s existing shadcn/Radix components for dialogs, tabs, menus, and other interactive controls. Reuse established components when they meet the requirement. Keep labels, validation, and keyboard behavior consistent across the app.
+
+Use the existing Node.js server routes for privileged operations such as Gemini requests and payment processing. Use Zod to validate request payloads. Use Firebase Authentication for identity, Cloud Firestore for workspace data, Firestore Security Rules for client access, and the Firebase Admin SDK where the server must verify identity or perform authorized writes. Centralize the permission checks shared by protected server endpoints.
+
+Use Vitest for domain calculations, React Testing Library for meaningful component interactions, Playwright with Chromium for browser journeys, and the Firebase Emulator Suite for authentication and database tests. Use npm, a synchronized package-lock.json, Git, and GitHub Actions for reproducible delivery. Keep tools with a distinct job. Introduce another framework, database, service, or deployment dependency only when you can identify the concrete requirement it satisfies and the cost of maintaining it.
+
+3. READ THE ATTACHED PROJECT AND ESTABLISH AN UNTOUCHED BASELINE
+
+Extract the ZIP into an untouched baseline directory and create a separate working copy. Inventory every project-owned source file, route, component, hook, server handler, domain function, Firebase rule, configuration file, test, and document. Identify generated files and the commands that regenerate them. Trace the actual startup path from the package scripts through routing, authentication, workspace selection, data loading, and rendering.
+
+Create a compact architecture map that answers practical questions. Where does the active workspace come from? Which function calculates ingredient quantities? Which operation deducts stock? Which rule protects invoice reads? What happens when Firestore rejects a write? Which screens can display sample records? Where does the server obtain the amount for a payment order? Use file paths in your notes so a future engineer can follow the same path.
+
+Record the Node and npm versions, then run clean installation, typecheck, lint, tests, and production build. Start the application on localhost and open it in Chromium. Capture representative screenshots and runtime errors before redesigning anything. A previous project copy had a mismatched npm lockfile, an outdated generated route tree, and a root-level domain test file excluded from the normal test command. Recheck those findings in this exact ZIP. Carry forward only the findings you confirm.
+
+4. MAKE A FRESH INSTALL AND BUILD RELIABLE
+
+A client engineer should be able to extract the delivered ZIP, follow the README, and run the application. Verify whether the package manifest, npm lockfile, documented Node version, and scripts agree. If npm ci fails, capture the actual message, identify the dependency mismatch, update the working copy deliberately, and retry from a clean directory. Preserve dependency versions that already work unless a specific issue requires a change.
+
+Verify the order of build steps. Typecheck must work before a developer visits a page or starts a development server. If TanStack requires generated route metadata, make generation reproducible in the appropriate script or include the correctly generated output according to the project’s convention. Check direct navigation to each implemented route as well as client-side navigation through menus.
+
+Make the normal test command include the intended domain tests. Resolve verified lint errors and inspect warnings individually. Keep meaningful checks active. Document required environment variables in an example file with safe placeholders. Distinguish settings needed for local sample mode, Firebase emulators, a connected Firebase project, and optional integrations. Finish this phase by repeating the documented commands in a second clean copy and recording the exit status of each command.
+
+5. ESTABLISH A COHERENT FOODFLOW VISUAL SYSTEM
+
+Give FoodFlow a recognizable identity suitable for an Indian campus kitchen. Start with warm ivory #FAF8F2 for the main canvas, white #FFFFFF for working surfaces, deep teal #0B5D55 for primary actions, dark ink #172C29 for main text, muted green-gray #526761 for secondary text, and saffron #F5B54C for selected emphasis. Use dark lettering on saffron. Adjust specific color pairs after testing contrast in the rendered interface.
+
+Define shared semantic theme values for page background, surface, text, muted text, border, action, focus, success, warning, error, and information. Apply the same meanings across dashboards, forms, menus, tables, and charts. Give operational statuses visible text. A low-stock row should say “Low stock.” A locally queued attendance event should say “Sync pending.” A failed save must remain distinguishable from a successful one without relying on the user’s perception of color.
+
+Choose a readable type hierarchy and a restrained spacing scale. Give quantity, unit, service date, and primary action more visual weight than secondary metadata. Align numbers in tables so staff can compare values quickly. Reserve large cards for information that benefits from space. Inspect the project’s dark mode if present, including charts, popovers, inputs, disabled controls, and loading screens. Test the complete theme on an actual mobile viewport.
+
+6. IMPROVE THE LANDING PAGE, LOGIN, AND FIRST-RUN EXPERIENCE
+
+Make the landing page explain FoodFlow in one concrete sentence. A visitor should understand that the product connects expected diners, ingredient preparation, inventory, waste, and student billing. Use the actual application interface to demonstrate the product where practical. Make headings describe tasks users recognize. Keep testimonials, savings figures, customer counts, prices, and service statements grounded in information the owner can substantiate.
+
+Decide which action a first-time visitor should take, then make that action easy to find. If the site offers a demo, test the link from a fresh signed-out browser session. The visitor should arrive in a clearly labeled sample workspace or a page that accurately explains the next step. Test pricing links, signup plan selection, contact forms, validation, confirmation, mobile navigation, and the browser Back button wherever those flows exist.
+
+Test registration, verification, login, password reset, logout, workspace creation, and joining through an invite. A new user should understand whether they are creating a campus, joining a campus, or exploring a demo. Preserve entered information after recoverable failures. Handle invalid, expired, or already-used invitations with actionable messages. Check what a returning user sees after reloading a protected deep link, especially when authentication succeeds before the workspace membership has finished loading.
+
+7. DESIGN THE MANAGER DASHBOARD AROUND TODAY’S SERVICE
+
+At the top of the dashboard, show the active campus, service date, current or next meal, expected diners, and a clearly labeled “Open prep sheet” action. If the manager can switch dining halls, make the active hall visible beside the meal. Keep the meal, hall, date, and diner count together as the manager moves into preparation. These values define which service the team is working on.
+
+Distinguish an estimate from an actual count or a manual override. If 120 diners are expected, show enough context to understand where the number came from. If a manager changes it to 100, show which value is now active and whether the change has been saved. Verify that another authorized user opening the same service sees the saved change. For a holiday adjustment, show the affected date and meal before applying it.
+
+Prioritize alerts that require an action before service. Examples include an ingredient shortage, a purchase order waiting for receipt, or a prep sheet that no longer matches the forecast. Link each alert to the relevant item or meal. When there are no outstanding issues, use the space for the next operational action. Keep historical analytics accessible without making the manager scroll past charts to start lunch preparation.
+
+8. MAKE THE CHEF’S PREP SHEET USABLE IN A BUSY KITCHEN
+
+Design the prep sheet for a chef holding a phone. Keep the meal, expected diner count, and recipe name visible. Give each ingredient a readable name, quantity, and unit. “Raw rice · 10 kg” should be easy to recognize at a glance. Show preparation notes close to the ingredient or recipe step they affect. Put yield assumptions where the chef can inspect them when a quantity looks surprising.
+
+Verify the calculation independently. Create a fixture where each diner receives 75 g of edible rice and the preparation yield is 90%. At 120 diners, edible rice totals 9,000 g, and the gross requirement is 9,000 ÷ 0.90 = 10,000 g, or 10 kg. At 96 diners, the gross requirement is 8 kg. Confirm those values in the calculation function, the prep screen, and any export or stock preview that uses the same recipe. Use a separate test for cooked-to-raw conversion if the recipe model supports it.
+
+Define the event that causes inventory deduction. Viewing or printing a prep sheet must be safe to repeat. When the chef confirms the relevant cooking action, show its result and preserve the service identity. Test double-click, network retry, refresh, and a second device attempting the same action. Verify the stored stock movement and its relationship to the original kitchen task.
+
+9. MAKE INVENTORY AND PURCHASING TRACEABLE
+
+Design the inventory view around on-hand quantity, usable quantity, unit, expiry, minimum-stock threshold, and recent movements. Make it easy to answer “Can we prepare today’s lunch?” A shortage calculation must compare compatible units. Normalize grams and kilograms through tested conversion functions. Where conversions depend on item-specific information, such as a bag weight or the density of a liquid, require the relevant value before presenting a precise answer.
+
+Seed two eligible batches of the same ingredient with different expiry dates. For a controlled test, put 6 kg in the earlier-expiring batch and 12 kg in the later batch. Complete a service requiring 10 kg. The expected result is 0 kg in the first batch, 8 kg in the second, and total recorded consumption of 10 kg. Verify each stored movement and the figures shown after refresh. Add an expired batch to establish whether the documented eligibility rule is enforced.
+
+Follow a purchase order from creation through approval, receipt, and stock update. Verify authorized roles at each step. Test partial receipt if supported, repeated confirmation, and two users receiving the same order concurrently. Quantities received, remaining order balance, and inventory movements must reconcile. If an operation fails midway, verify its state before retrying. Provide enough history for a storekeeper to explain how a batch reached its current balance.
+
+10. VERIFY STUDENT ATTENDANCE, OFFLINE SYNC, AND MEAL CUTOFFS
+
+Give students quick access to their dining pass, upcoming meal, leave or skip action, and current bill. Keep the active date, meal, and hall visible on the pass. At a serving counter, make the scan outcome immediately readable. Staff should be able to distinguish an accepted attendance record, an already-recorded meal, an invalid pass, and a record queued for synchronization.
+
+Test attendance in a normal online session first. Scan the same pass twice for the same service and inspect the stored records. Repeat with two devices, then disconnect one device, queue a scan, reload where supported, reconnect, and reconcile the queue. Verify that the final attendance count reflects the documented policy. Check which records remain available after logout or account switching on a shared device.
+
+Use Asia/Kolkata for campus service dates and cutoff calculations. Test the instant immediately before a documented cutoff, the cutoff itself, and the instant after it. Include a device set to another timezone and a breakfast cutoff falling on the previous calendar day. Use one consistent rule across the student screen, stored operation, and billing logic. Make the rejection message tell the student which meal is affected and when its editing window closed.
+
+11. MAKE BILLING AND PAYMENTS AUDITABLE
+
+Represent monetary values in integer paise throughout calculation and storage. Format values as Indian rupees at the display boundary. Trace a student invoice from its underlying plan, active days, approved leave, guest meals, adjustments, and configured tax through to the displayed total. Label the billing period clearly and show the components that explain the amount due. Check the boundary between months and leave periods that overlap two billing periods.
+
+Use a controlled arithmetic fixture. Start with ₹4,200 base charges, subtract ₹340 in leave rebates, and add ₹180 in guest charges. The subtotal is ₹4,040. With an explicitly configured test rate of 5%, the tax is ₹202 and the final amount is ₹4,242, or 424,200 paise. Treat that rate as a fixture value. Verify the result in the domain test, saved invoice, accountant view, student view, and available export. Also test a zero charge, an unpaid invoice, and a previously recorded payment.
+
+For payment orders, obtain the payable amount from the authorized invoice on the server. Bind the order to the workspace, student, invoice, amount, and currency. Keep gateway work in test mode. Verify signatures, repeated callbacks, duplicate webhook delivery, server restarts, and receipt generation. Persist enough state for the accountant to reconcile an order after a restart. The gateway confirmation and resulting invoice credit must refer to the same payment event.
+
+12. IMPROVE WASTE RECORDING, REPORTS, AND EXPORTS
+
+Before changing the waste formula, write down what each field means. Prepared weight, served weight, kitchen leftovers, donations, and plate waste can describe different measurements. Define which values belong in the service balance, which are independently measured, and which are calculated. Put units near every entry. If staff record servings in one field and kilograms in another, require a documented conversion before comparing them.
+
+Create one worked example using the agreed definitions. If a kitchen records 50 kg prepared, 43 kg served from the kitchen, 3 kg donated from unserved leftovers, and 4 kg discarded from those leftovers, the kitchen-side balance is 50 = 43 + 3 + 4. If the campus also measures 1 kg of plate waste collected after service, record it separately so it does not get subtracted twice. Use this example to test validation, saving, editing, and reporting.
+
+Verify exports with a small set of known rows. Match the selected campus, hall, date range, meal, units, and totals between the browser and downloaded file. Open the CSV in a parser and inspect the actual values. Include Hindi text, commas, quotation marks, and user-entered descriptions. Check the handling of spreadsheet formula-like input. Apply role permissions to the exported data so that students and operational staff receive only the records and fields their role permits.
+
+13. VERIFY IDENTITY, WORKSPACE ISOLATION, AND SERVER ACCESS
+
+Read the actual roles and membership model from the project. Build a role-by-action table covering the administrator, kitchen head, storekeeper, accountant, warden, student, and any additional implemented roles. For each sensitive action, identify who may perform it, which workspace owns the record, which fields may change, and which rule or server check enforces the permission.
+
+Use two separate emulator workspaces with synthetic users. Verify that ordinary operations succeed within the correct workspace and that unauthorized operations are rejected. Cover student access to another student’s bill or attendance, member attempts to change their own role, expired invitations, removed membership, unverified accounts where verification is required, and workspace switching. Confirm the result using the stored documents and the message the user sees.
+
+For protected server routes, verify the Firebase ID token and determine workspace membership from trusted records. Check the requested operation as well as the user’s identity. Server-side use of the Admin SDK requires explicit authorization because its privileged access bypasses client security rules. Validate payloads, enforce reasonable request sizes, and return errors the interface can handle. Keep credentials, tokens, full student records, and payment details out of logs and deliverables. Record enough diagnostic context to identify a failing operation without exposing private data.
+
+14. MAKE FIREBASE WRITES CONSISTENT AND RECOVERABLE
+
+Review every operation that updates multiple documents. High-priority examples include receiving stock, completing a kitchen task, recording attendance, applying a payment, and writing the associated audit event. Decide which operations require a transaction, which can use a batch, and which need an explicit retry or reconciliation step. Keep the business action associated with a stable identifier so repeated requests can recognize work already completed.
+
+Test each important action under three conditions. First, execute it normally. Second, repeat the identical request. Third, start the same action from two sessions close together. Inspect stored balances, status fields, and audit records after each run. When operations span Firebase and an external payment gateway, explicitly account for the delay between the external confirmation and the local database update.
+
+Review listener cleanup, pagination, query limits, and indexes used by actual screens. A campus with a year of attendance history should still be able to open today’s service without downloading the entire year. Identify misleading fallback behavior. If a live read fails, show the user that live data is unavailable and provide a retry path. Keep sample data visibly labeled. When a write is queued offline, distinguish local acceptance from server confirmation and show what happens if synchronization is later rejected.
+
+15. MAKE FORECASTING AND GEMINI RELIABLE AND UNDERSTANDABLE
+
+Identify every input the current forecast actually uses, such as historical attendance, bookings, approved leave, meal type, weekday, holiday status, weather, or a manual override. Specify how missing inputs affect the result. A manager should be able to distinguish a forecast built from campus history from an estimate produced with limited data. Show a short explanation and the effective diner count used by the prep sheet.
+
+Build fixtures for a regular day, holiday, new campus with little history, missing weather, and manually overridden service. Derive the expected change from the implemented, documented formula. Check that values stay within meaningful bounds and that rounding occurs consistently. If historical data is available and authorized for evaluation, compare predictions with actual attendance using a simple metric such as mean absolute error. Report that metric together with the sample size and period. Keep synthetic fixture results separately labeled.
+
+Keep Gemini credentials and model configuration on the server. Authenticate applicable requests, validate their fields, set timeouts, and enforce quotas appropriate to the endpoint. Test missing configuration, timeout, provider error, and an unavailable model. The manager and chef must still be able to plan and prepare a meal using the deterministic calculation path. Identify the source of suggestions and require normal authorized product actions before an AI suggestion can change operational records.
+
+16. TEST THE EXPERIENCE ON REAL BROWSER SIZES AND INPUT METHODS
+
+Use Chromium to test the running application at approximately 360 px, 768 px, and 1280 px widths. Capture the landing page, login, manager dashboard, chef prep sheet, inventory, student portal, and billing where accessible. Use identical viewport sizes, theme, language, and synthetic data for before-and-after screenshots so the client can see what improved.
+
+Exercise forms with a keyboard. Check tab order, focus visibility, Enter and Escape behavior, dialog focus restoration, accessible field labels, and validation feedback. Check important pages at 200% zoom. Confirm that quantities keep their units, long ingredient names wrap sensibly, dialogs remain operable, and sticky navigation does not hide the action being performed. Inspect text contrast in default, selected, hover, disabled, warning, and error states.
+
+Run the same high-value journeys in English and Hindi. Pay particular attention to labels that grow longer when translated, dates that become ambiguous, and buttons containing only icons. Use a slow network and simulate offline transitions locally. Check for duplicate submissions, forms cleared after a rejected save, empty screens during loading, and confusing redirects. Inspect browser console errors and failed requests. Record the action that caused each issue and retest the same action after the fix.
+
+17. BUILD AUTOMATED COVERAGE THAT PROTECTS THE BUSINESS
+
+Use Vitest for fast, deterministic checks of calculations and state transitions. Cover recipe yield, unit conversion, expiry allocation, date cutoffs, billing arithmetic, leave overlap, waste balance, and duplicate-operation handling. Use hand-calculated expected values. A test that calls the same implementation to calculate both the actual and expected result cannot independently establish that the underlying arithmetic is correct.
+
+Use React Testing Library for interactions whose behavior matters to staff. Examples include preserving a form after a rejected save, disabling a repeated submission while one is pending, exposing a validation message to assistive technology, and replacing a queued status with confirmed or rejected. Use Firebase emulator tests for both permitted and denied operations. Ensure the test suite fails if emulator-backed tests accidentally connect to an external project.
+
+Use Playwright for a manageable set of complete journeys. Include manager-to-chef preparation, purchase receipt and stock reconciliation, attendance with duplicate handling, student bill review, and waste export reconciliation. Separately inventory all routes and actionable controls, then record which have automated coverage, manual verification, or an identified blocker. Capture screenshots or traces for failures when they help diagnose the cause. A route returning HTTP 200 establishes reachability. A workflow passes when the intended user completes it and the expected record or output is verified.
+
+18. VERIFY PERFORMANCE AND MAINTAINABILITY WHERE USERS FEEL THEM
+
+Measure how long the landing page becomes usable, how quickly an authenticated dashboard displays the selected service, and how much data the inventory or attendance screen loads. Use a repeatable local setup and record its conditions. Review browser network activity, repeated requests, unbounded Firestore reads, unnecessary subscriptions, and heavy modules loaded on unrelated screens. If the 3D kitchen or analytics bundle is large, verify when users actually download it.
+
+Improve measured bottlenecks with targeted changes. Lazy-load a heavy optional screen, limit queries to the selected service period, or clean up listeners when a user changes workspaces. Rerun the same measurement with the same data and viewport. Report the actual difference and distinguish local measurements from expected production performance. Preserve correctness when introducing caching, particularly for permissions, invoices, inventory availability, and the active workspace.
+
+Refactor large files where doing so directly improves the reliability of a change or makes a critical workflow easier to verify. Keep route behavior, stored data, and existing callers stable. Reuse the existing domain implementation for shared calculations. If a schema change is necessary, document existing record formats, migration steps, compatible reads during transition, verification, and rollback. Make related changes together so the code, rules, tests, and documentation describe the same behavior.
+
+19. SET UP DELIVERY AND AN OPERATOR HANDOVER
+
+Create or update a GitHub Actions workflow that runs the documented clean install, typecheck, lint, domain tests, emulator tests, production build, and an appropriate browser smoke test. Keep real campus credentials out of CI. Pin the supported runtime and use clearly named scripts so a future engineer can reproduce a failing job locally. If hosted CI access is unavailable, verify the commands locally and label the hosted run as pending.
+
+Prepare a concise operator guide organized around the workday. Cover starting a service, changing expected diners, opening the prep sheet, receiving stock, correcting a mistaken entry, checking failed synchronization, recording waste, and reviewing a bill. Explain the consequences of actions that change stock or money. Include a recovery example showing how an operator can determine whether a request succeeded after the browser lost connectivity.
+
+Update the README to reflect the actual stack, prerequisites, commands, demo access, emulator setup, and deployment assumptions. Correct obsolete project instructions where the source provides evidence. Document the difference between demo, emulator, test payment, and live modes. Provide a practical rollback procedure for the intended deployment target and distinguish code rollback from database recovery. Keep any public deployment or paid infrastructure pending the owner’s explicit approval.
+
+20. COMPLETE THE PROJECT WITH EXECUTION EVIDENCE
+
+Work in short, independently verifiable changes. For each significant defect, record the user action, observed failure, affected code, correction, and retest result. If a credential or external service blocks a particular test, continue with independent work and record precisely what remains unverified. Preserve the distinction between source inspection, unit tests, emulator evidence, browser confirmation, and live integration evidence.
+
+Run the final acceptance sequence from a fresh extraction of the delivery package. Install dependencies, typecheck, lint, run the tests, build for production, and open the production build in Chromium. Complete the manager-to-chef service, inspect the stock movements, verify attendance deduplication, reconcile the waste export, and trace one student invoice to its stored inputs. Check English and Hindi on mobile. Confirm that the clean setup instructions match the exact commands that succeeded.
+
+Deliver the following:
+
+• A corrected source ZIP with the lockfile, rules, necessary configuration examples, and reproducible scripts. Exclude credentials, real student data, dependency directories, and transient build artifacts.
+• A short client summary describing the most important changes and how a manager, chef, student, or accountant benefits from each.
+• Before-and-after screenshots using matched viewports and synthetic records.
+• A verification table listing workflow, role, test environment, expected outcome, observed outcome, and result.
+• One raw-data reconciliation showing the journey from diner count to ingredient requirement, batch deduction, service actuals, waste, and exported totals.
+• Final command results, remaining limitations, and exact prerequisites for any pending external verification.
+
+Begin with the attached ZIP. Establish the baseline, make the improvements, and deliver the working application with evidence that a campus team can complete its daily service.

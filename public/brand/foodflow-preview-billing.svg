@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="24" fill="#F4F6FA"/>
+  <rect x="24" y="24" width="592" height="312" rx="18" fill="#FFFFFF" stroke="#DCE3EC"/>
+  <text x="48" y="62" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Monthly Mess Bill · Whole-Paise Ledger &amp; UPI Test Mode</text>
+  <rect x="48" y="84" width="252" height="218" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="66" y="114" fill="#475569" font-family="system-ui, sans-serif" font-size="12" font-weight="700">INVOICE BREAKDOWN</text>
+  <text x="66" y="148" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="13">Monthly Base Fee</text>
+  <text x="220" y="148" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="13" font-weight="700">₹4,200</text>
+  <text x="66" y="178" fill="#0B6B4D" font-family="system-ui, sans-serif" font-size="13">Leave Rebate (4d)</text>
+  <text x="220" y="178" fill="#0B6B4D" font-family="system-ui, sans-serif" font-size="13" font-weight="700">-₹340</text>
+  <text x="66" y="208" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="13">Guest Meals (2)</text>
+  <text x="220" y="208" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="13" font-weight="700">+₹180</text>
+  <text x="66" y="238" fill="#475569" font-family="system-ui, sans-serif" font-size="13">GST (5%)</text>
+  <text x="220" y="238" fill="#475569" font-family="system-ui, sans-serif" font-size="13" font-weight="700">₹202</text>
+  <line x1="66" y1="254" x2="282" y2="254" stroke="#CBD5E1"/>
+  <text x="66" y="282" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Net Payable</text>
+  <text x="212" y="282" fill="#087E8B" font-family="system-ui, sans-serif" font-size="16" font-weight="800">₹4,242</text>
+  <rect x="322" y="84" width="270" height="218" rx="14" fill="#E6F4F5"/>
+  <text x="344" y="116" fill="#087E8B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">EXPORTS &amp; RECEIPTS</text>
+  <rect x="344" y="138" width="226" height="38" rx="10" fill="#087E8B"/>
+  <text x="372" y="162" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Pay via UPI (Test Mode)</text>
+  <rect x="344" y="190" width="226" height="38" rx="10" fill="#FFFFFF" stroke="#BFDADE"/>
+  <text x="372" y="214" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Download PDF Receipt</text>
+  <rect x="344" y="242" width="226" height="38" rx="10" fill="#FFFFFF" stroke="#BFDADE"/>
+  <text x="372" y="266" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Export Dues Excel (.xls)</text>
+</svg>

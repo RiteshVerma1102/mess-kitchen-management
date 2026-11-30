@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="24" fill="#F4F8F7"/>
+  <rect x="24" y="24" width="592" height="56" rx="14" fill="#FFFFFF" stroke="#D5E3DF"/>
+  <text x="44" y="57" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Lunch Prep Sheet · Campus Holiday (-38% turnout)</text>
+  <rect x="444" y="38" width="152" height="28" rx="14" fill="#FFF1C7"/>
+  <text x="466" y="56" fill="#9A4D00" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Holiday Adjusted</text>
+  <rect x="24" y="96" width="184" height="108" rx="16" fill="#FFFFFF" stroke="#D5E3DF"/>
+  <text x="42" y="126" fill="#52656A" font-family="system-ui, sans-serif" font-size="12" font-weight="600">EXPECTED DINERS</text>
+  <text x="42" y="168" fill="#087E8B" font-family="system-ui, sans-serif" font-size="34" font-weight="800">260</text>
+  <text x="42" y="190" fill="#52656A" font-family="system-ui, sans-serif" font-size="11">down from 420 baseline</text>
+  <rect x="228" y="96" width="184" height="108" rx="16" fill="#FFFFFF" stroke="#D5E3DF"/>
+  <text x="246" y="126" fill="#52656A" font-family="system-ui, sans-serif" font-size="12" font-weight="600">RAW BASMATI RICE</text>
+  <text x="246" y="168" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="34" font-weight="800">21.8 kg</text>
+  <text x="246" y="190" fill="#087E8B" font-family="system-ui, sans-serif" font-size="11">84 g dry per portion</text>
+  <rect x="432" y="96" width="184" height="108" rx="16" fill="#FFFFFF" stroke="#D5E3DF"/>
+  <text x="450" y="126" fill="#52656A" font-family="system-ui, sans-serif" font-size="12" font-weight="600">TOOR DAL + MASALA</text>
+  <text x="450" y="168" fill="#0F3D3A" font-family="system-ui, sans-serif" font-size="34" font-weight="800">11.2 kg</text>
+  <text x="450" y="190" fill="#087E8B" font-family="system-ui, sans-serif" font-size="11">16% FIFO stock safety</text>
+  <rect x="24" y="220" width="592" height="116" rx="16" fill="#0F3D3A"/>
+  <text x="44" y="252" fill="#FFF1C7" font-family="system-ui, sans-serif" font-size="13" font-weight="700">KITCHEN STATION CHECKLIST</text>
+  <rect x="44" y="268" width="260" height="44" rx="10" fill="#185550"/>
+  <text x="60" y="295" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Jeera Rice · 21.8 kg · Ready</text>
+  <rect x="320" y="268" width="276" height="44" rx="10" fill="#185550"/>
+  <text x="336" y="295" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Dal Tadka · 11.2 kg · Cooking</text>
+</svg>
