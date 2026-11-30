@@ -76,7 +76,7 @@ import type {
 import { exportPaymentReceiptHTML, exportToPrintablePDF } from "@/lib/export-helpers";
 import { foodFlowHead } from "@/lib/foodflow-route-head";
 import { formatINR } from "@/lib/formatters";
-import { getFirebaseAuth } from "@/lib/firebase";
+import { formatFirebaseAuthError, getFirebaseAuth } from "@/lib/firebase";
 import { compressImageFileToDataUrl } from "@/lib/image-compress";
 import QRCode from "qrcode";
 import { ThemeToggle } from "@/lib/theme";
@@ -1182,7 +1182,25 @@ function StudentPortalPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => void signInWithGoogle()}
+                onClick={() => {
+                  void signInWithGoogle()
+                    .then((u) => {
+                      toast.success(`Signed in as ${u.displayName || u.email || "Student"}`);
+                    })
+                    .catch((err) => {
+                      const code =
+                        typeof err === "object" && err !== null && "code" in err
+                          ? String((err as { code?: unknown }).code ?? "")
+                          : "";
+                      if (code === "auth/redirecting-to-google") {
+                        toast.info(
+                          "Popup was blocked by the browser. Redirecting to Google sign-in...",
+                        );
+                      } else {
+                        toast.error(formatFirebaseAuthError(err));
+                      }
+                    });
+                }}
                 className="h-9 min-h-[44px] shrink-0 rounded-full border-primary/30 bg-card px-2.5 text-[11px] font-bold text-primary hover:bg-primary-soft"
               >
                 <LogIn className="mr-1 size-3.5" />

@@ -5,14 +5,16 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ErrorInfo,
   type ReactNode,
 } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
-  consumeGoogleRedirectResult,
+  consumeGoogleRedirectResultDetailed,
   ensureUserProfile,
+  formatFirebaseAuthError,
   getFirebaseAuth,
   getLastSuccessfulWriteIso,
   resendVerificationForCurrentUser,
@@ -44,11 +46,14 @@ const LANG_STORAGE_KEY = "foodflow_language";
 
 interface FirebaseAuthContextValue {
   user: User | null;
+  authRevision: number;
   loading: boolean;
   workspaceLoading: boolean;
   firestoreConnected: boolean;
   firestoreDiagnostic: string | null;
   workspaceError: string | null;
+  authRedirectError: string | null;
+  clearAuthRedirectError: () => void;
   profile: UserProfileDoc | null;
   memberships: UserWorkspaceMembership[];
   activeWorkspace: WorkspaceDoc | null;
@@ -75,11 +80,14 @@ interface FirebaseAuthContextValue {
 
 const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   user: null,
+  authRevision: 0,
   loading: true,
   workspaceLoading: false,
   firestoreConnected: false,
   firestoreDiagnostic: null,
   workspaceError: null,
+  authRedirectError: null,
+  clearAuthRedirectError: () => {},
   profile: null,
   memberships: [],
   activeWorkspace: null,
@@ -165,11 +173,13 @@ export class FirebaseErrorBoundary extends Component<{ children: ReactNode }, Er
 
 export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [authRevision, setAuthRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [firestoreConnected, setFirestoreConnected] = useState(false);
   const [firestoreDiagnostic, setFirestoreDiagnostic] = useState<string | null>(null);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [authRedirectError, setAuthRedirectError] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfileDoc | null>(null);
   const [memberships, setMemberships] = useState<UserWorkspaceMembership[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceDoc | null>(null);
@@ -178,6 +188,16 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     getLastSuccessfulWriteIso(),
   );
   const [language, setLanguageState] = useState<SupportedLanguage>("en");
+  const languageRef = useRef<SupportedLanguage>(language);
+  const inFlightResolveRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
+  const clearAuthRedirectError = useCallback(() => {
+    setAuthRedirectError(null);
+  }, []);
 
   useEffect(() => {
     try {
@@ -208,85 +228,99 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setWorkspaceLoading(true);
-      setWorkspaceError(null);
-      try {
-        await ensureUserProfile(targetUser);
-        const pendingCode =
-          typeof window !== "undefined"
-            ? window.sessionStorage.getItem("foodflow_pending_invite_code")
-            : null;
-        if (pendingCode && typeof window !== "undefined") {
-          window.sessionStorage.removeItem("foodflow_pending_invite_code");
-        }
-
-        await ensureAutoDefaultWorkspace(targetUser, language, pendingCode);
-
-        const [nextProfile, nextMemberships] = await Promise.all([
-          loadUserProfileDoc(targetUser.uid),
-          listUserWorkspaces(targetUser.uid),
-        ]);
-
-        setProfile(nextProfile);
-        setMemberships(nextMemberships);
-
-        if (nextProfile?.language === "hi" || nextProfile?.language === "en") {
-          setLanguageState(nextProfile.language);
-          if (typeof window !== "undefined") {
-            window.localStorage.setItem(LANG_STORAGE_KEY, nextProfile.language);
-          }
-        }
-
-        const savedId =
-          preferredWsId ||
-          (typeof window !== "undefined"
-            ? window.localStorage.getItem(ACTIVE_WS_STORAGE_KEY)
-            : null) ||
-          nextProfile?.defaultWorkspaceId ||
-          null;
-
-        const activeList = nextMemberships.filter((m) => m.status === "active");
-        const chosen =
-          activeList.find((m) => m.workspaceId === savedId) ??
-          activeList[0] ??
-          nextMemberships[0] ??
-          null;
-
-        if (chosen) {
-          const { workspace, member, error } = await loadWorkspaceAndMember(
-            chosen.workspaceId,
-            targetUser.uid,
-          );
-          if (error) {
-            setWorkspaceError(`Could not load workspace "${chosen.workspaceName}": ${error}`);
-          }
-          setActiveWorkspace(workspace);
-          setActiveMember(member);
-          if (workspace && typeof window !== "undefined") {
-            window.localStorage.setItem(ACTIVE_WS_STORAGE_KEY, workspace.id);
-          }
-        } else {
-          setActiveWorkspace(null);
-          setActiveMember(null);
-        }
-        markWriteRecorded();
-      } catch (error) {
-        let message = error instanceof Error ? error.message : String(error);
-        try {
-          const parsed = JSON.parse(message) as { error?: string; path?: string };
-          if (parsed.error) {
-            message = `${parsed.error}${parsed.path ? ` (${parsed.path})` : ""}`;
-          }
-        } catch {
-          // keep plain text
-        }
-        setWorkspaceError(message || "Could not connect to your FoodFlow Firestore workspace.");
-        console.warn("[FirebaseProvider] Workspace hydration failed:", message);
-      } finally {
-        setWorkspaceLoading(false);
+      const dedupeKey = `${targetUser.uid}:${targetUser.emailVerified ? "1" : "0"}:${preferredWsId ?? ""}`;
+      if (inFlightResolveRef.current && inFlightResolveRef.current.key === dedupeKey) {
+        return inFlightResolveRef.current.promise;
       }
+
+      const task = (async () => {
+        setWorkspaceLoading(true);
+        setWorkspaceError(null);
+        try {
+          await ensureUserProfile(targetUser);
+          const pendingCode =
+            typeof window !== "undefined"
+              ? window.sessionStorage.getItem("foodflow_pending_invite_code")
+              : null;
+          if (pendingCode && typeof window !== "undefined") {
+            window.sessionStorage.removeItem("foodflow_pending_invite_code");
+          }
+
+          await ensureAutoDefaultWorkspace(targetUser, languageRef.current, pendingCode);
+
+          const [nextProfile, nextMemberships] = await Promise.all([
+            loadUserProfileDoc(targetUser.uid),
+            listUserWorkspaces(targetUser.uid),
+          ]);
+
+          setProfile(nextProfile);
+          setMemberships(nextMemberships);
+
+          if (nextProfile?.language === "hi" || nextProfile?.language === "en") {
+            languageRef.current = nextProfile.language;
+            setLanguageState(nextProfile.language);
+            if (typeof window !== "undefined") {
+              window.localStorage.setItem(LANG_STORAGE_KEY, nextProfile.language);
+            }
+          }
+
+          const savedId =
+            preferredWsId ||
+            (typeof window !== "undefined"
+              ? window.localStorage.getItem(ACTIVE_WS_STORAGE_KEY)
+              : null) ||
+            nextProfile?.defaultWorkspaceId ||
+            null;
+
+          const activeList = nextMemberships.filter((m) => m.status === "active");
+          const chosen =
+            activeList.find((m) => m.workspaceId === savedId) ??
+            activeList[0] ??
+            nextMemberships[0] ??
+            null;
+
+          if (chosen) {
+            const { workspace, member, error } = await loadWorkspaceAndMember(
+              chosen.workspaceId,
+              targetUser.uid,
+            );
+            if (error) {
+              setWorkspaceError(`Could not load workspace "${chosen.workspaceName}": ${error}`);
+            }
+            setActiveWorkspace(workspace);
+            setActiveMember(member);
+            if (workspace && typeof window !== "undefined") {
+              window.localStorage.setItem(ACTIVE_WS_STORAGE_KEY, workspace.id);
+            }
+          } else {
+            setActiveWorkspace(null);
+            setActiveMember(null);
+          }
+          markWriteRecorded();
+        } catch (error) {
+          let message = error instanceof Error ? error.message : String(error);
+          try {
+            const parsed = JSON.parse(message) as { error?: string; path?: string };
+            if (parsed.error) {
+              message = `${parsed.error}${parsed.path ? ` (${parsed.path})` : ""}`;
+            }
+          } catch {
+            // keep plain text
+          }
+          setWorkspaceError(message || "Could not connect to your FoodFlow Firestore workspace.");
+          console.warn("[FirebaseProvider] Workspace hydration failed:", message);
+        } finally {
+          if (inFlightResolveRef.current?.key === dedupeKey) {
+            inFlightResolveRef.current = null;
+          }
+          setWorkspaceLoading(false);
+        }
+      })();
+
+      inFlightResolveRef.current = { key: dedupeKey, promise: task };
+      return task;
     },
-    [language, markWriteRecorded],
+    [markWriteRecorded],
   );
 
   useEffect(() => {
@@ -301,12 +335,23 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       );
     });
 
-    void consumeGoogleRedirectResult();
+    void consumeGoogleRedirectResultDetailed().then(({ user: redirectUser, error }) => {
+      if (!active) return;
+      if (error) {
+        setAuthRedirectError(formatFirebaseAuthError(error));
+      } else if (redirectUser) {
+        setAuthRedirectError(null);
+        setUser(redirectUser);
+        setAuthRevision((r) => r + 1);
+        void resolveWorkspaceContext(redirectUser);
+      }
+    });
 
     const auth = getFirebaseAuth();
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       if (!active) return;
       setUser(nextUser);
+      setAuthRevision((r) => r + 1);
       setLoading(false);
       void resolveWorkspaceContext(nextUser);
     });
@@ -353,8 +398,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback(
     async (rememberBrowser = true) => {
+      setAuthRedirectError(null);
       const signedUser = await signInWithGooglePopup(rememberBrowser);
       setUser(signedUser);
+      setAuthRevision((r) => r + 1);
       await resolveWorkspaceContext(signedUser);
       return signedUser;
     },
@@ -363,8 +410,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const signUpEmail = useCallback(
     async (params: { name: string; email: string; password: string }) => {
+      setAuthRedirectError(null);
       const created = await signUpWithEmailPassword(params);
       setUser(created);
+      setAuthRevision((r) => r + 1);
       return created;
     },
     [],
@@ -372,8 +421,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const signInEmail = useCallback(
     async (params: { email: string; password: string; rememberBrowser: boolean }) => {
+      setAuthRedirectError(null);
       const signedUser = await signInWithEmailPassword(params);
       setUser(signedUser);
+      setAuthRevision((r) => r + 1);
       await resolveWorkspaceContext(signedUser);
       return signedUser;
     },
@@ -391,6 +442,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     await auth.currentUser.getIdToken(true);
     const refreshed = auth.currentUser;
     setUser(refreshed);
+    setAuthRevision((r) => r + 1);
     if (refreshed.emailVerified) {
       await resolveWorkspaceContext(refreshed);
       return true;
@@ -409,6 +461,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       window.sessionStorage.removeItem("foodflow-demo-access");
     }
     setUser(null);
+    setAuthRevision((r) => r + 1);
+    setAuthRedirectError(null);
+    setWorkspaceError(null);
     setProfile(null);
     setMemberships([]);
     setActiveWorkspace(null);
@@ -421,11 +476,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const value = useMemo<FirebaseAuthContextValue>(
     () => ({
       user,
+      authRevision,
       loading,
       workspaceLoading,
       firestoreConnected,
       firestoreDiagnostic,
       workspaceError,
+      authRedirectError,
+      clearAuthRedirectError,
       profile,
       memberships,
       activeWorkspace,
@@ -447,11 +505,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     }),
     [
       user,
+      authRevision,
       loading,
       workspaceLoading,
       firestoreConnected,
       firestoreDiagnostic,
       workspaceError,
+      authRedirectError,
+      clearAuthRedirectError,
       profile,
       memberships,
       activeWorkspace,

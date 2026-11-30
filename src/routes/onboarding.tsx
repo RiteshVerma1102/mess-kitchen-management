@@ -177,7 +177,7 @@ function OnboardingPage() {
     }
   };
 
-  if (authLoading || !user) {
+  if (authLoading || !user || !user.emailVerified) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <LoaderCircle className="size-8 animate-spin text-primary" />

@@ -28,7 +28,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLogo, BrandMark } from "@/features/marketing/brand";
 import { useFirebaseAuth } from "@/components/firebase-provider";
-import { formatFirebaseAuthError, verifyAndConfirmPasswordReset } from "@/lib/firebase";
+import {
+  applyAuthPersistence,
+  formatFirebaseAuthError,
+  verifyAndConfirmPasswordReset,
+} from "@/lib/firebase";
 import { TRANSLATIONS } from "@/lib/i18n";
 import { ThemeToggle } from "@/lib/theme";
 import { PWAInstallButton } from "@/components/pwa-controls";
@@ -65,8 +69,12 @@ export function AuthPage({
   const navigate = useNavigate();
   const {
     user,
+    authRevision,
     loading: authLoading,
     workspaceLoading,
+    workspaceError,
+    authRedirectError,
+    clearAuthRedirectError,
     memberships,
     role,
     language,
@@ -77,6 +85,7 @@ export function AuthPage({
     resendVerification,
     reloadUserVerification,
     sendPasswordReset,
+    signOutFirebase,
   } = useFirebaseAuth();
 
   const t = TRANSLATIONS[language];
@@ -106,6 +115,21 @@ export function AuthPage({
   }, [initialMode]);
 
   useEffect(() => {
+    if (mode !== "forgot") {
+      void applyAuthPersistence(rememberMe).catch(() => {});
+    }
+  }, [mode, rememberMe]);
+
+  useEffect(() => {
+    if (!authRedirectError) return;
+    setErrorBanner(authRedirectError);
+    if (authRedirectError.includes("Authorized domains")) {
+      const host = typeof window !== "undefined" ? window.location.hostname : "";
+      if (host) setUnauthorizedHost(host);
+    }
+  }, [authRedirectError]);
+
+  useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setInterval(() => setResendCooldown((c) => c - 1), 1000);
     return () => clearInterval(timer);
@@ -118,20 +142,40 @@ export function AuthPage({
   // If user is signed in & verified and workspace check finished, redirect straight to dashboard
   useEffect(() => {
     if (authLoading || workspaceLoading) return;
-    if (!user) return;
+    if (!user) {
+      setShowConfirmation((prev) => (prev === "verify" ? null : prev));
+      return;
+    }
     if (!user.emailVerified) {
       setConfirmationEmail(user.email || "");
       setShowConfirmation("verify");
       return;
     }
-    if (redirectTo && redirectTo.startsWith("/")) {
+    if (redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//")) {
       void navigate({ to: redirectTo as never });
       return;
     }
     if (memberships.length > 0) {
       void navigate({ to: (role === "student" ? "/student" : "/overview") as never });
+      return;
     }
-  }, [authLoading, workspaceLoading, user, memberships.length, role, redirectTo, navigate]);
+    if (workspaceError) {
+      setErrorBanner(workspaceError);
+      setShowConfirmation(null);
+      return;
+    }
+    void navigate({ to: "/onboarding" });
+  }, [
+    authLoading,
+    workspaceLoading,
+    user,
+    authRevision,
+    memberships.length,
+    role,
+    workspaceError,
+    redirectTo,
+    navigate,
+  ]);
 
   const passwordStrength = useMemo(() => {
     if (!password) return { label: "", percent: 0, color: "bg-muted" };
@@ -147,7 +191,15 @@ export function AuthPage({
     return { label: "Strong", percent: 100, color: "bg-emerald-500" };
   }, [password]);
 
-  const handleNavigateMode = (targetMode: AuthMode) => {
+  const handleNavigateMode = async (targetMode: AuthMode) => {
+    if (showConfirmation === "verify" && user && !user.emailVerified) {
+      try {
+        await signOutFirebase();
+      } catch {
+        // ignore signout cleanup failure
+      }
+    }
+    clearAuthRedirectError();
     setMode(targetMode);
     setShowConfirmation(null);
     setErrorBanner(null);
@@ -215,13 +267,22 @@ export function AuthPage({
     setIsLoading(true);
     setErrorBanner(null);
     setUnauthorizedHost(null);
+    clearAuthRedirectError();
     try {
-      const firebaseUser = await withAuthTimeout(signInWithGoogle(rememberMe), 30000);
+      const firebaseUser = await withAuthTimeout(signInWithGoogle(rememberMe), 120000);
       toast.success(
         `Signed in as ${firebaseUser.displayName || firebaseUser.email || "Google user"}`,
       );
     } catch (error) {
-      handleErrorDisplay(error);
+      const code =
+        typeof error === "object" && error !== null && "code" in error
+          ? String((error as { code?: unknown }).code ?? "")
+          : "";
+      if (code === "auth/redirecting-to-google") {
+        toast.info("Popup was blocked by the browser. Redirecting to Google sign-in...");
+      } else {
+        handleErrorDisplay(error);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -401,7 +462,7 @@ export function AuthPage({
                 variant="ghost"
                 size="sm"
                 className="min-h-[44px] text-xs font-medium text-muted-foreground hover:text-foreground"
-                onClick={() => handleNavigateMode("signin")}
+                onClick={() => void handleNavigateMode("signin")}
               >
                 <ChevronLeft className="mr-1 size-4" /> Back
               </Button>
@@ -487,7 +548,7 @@ export function AuthPage({
                       ? "w-full bg-[#0B5D55] font-medium text-white hover:bg-[#084740]"
                       : "w-full text-xs text-[#526761]"
                   }
-                  onClick={() => handleNavigateMode("signin")}
+                  onClick={() => void handleNavigateMode("signin")}
                 >
                   <ArrowRight className="mr-2 size-4" /> Return to sign in
                 </Button>
@@ -505,7 +566,7 @@ export function AuthPage({
                           ? "bg-card text-foreground shadow-xs font-bold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
-                      onClick={() => handleNavigateMode("signin")}
+                      onClick={() => void handleNavigateMode("signin")}
                     >
                       {t.auth.signIn}
                     </button>
@@ -516,7 +577,7 @@ export function AuthPage({
                           ? "bg-card text-foreground shadow-xs font-bold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
-                      onClick={() => handleNavigateMode("signup")}
+                      onClick={() => void handleNavigateMode("signup")}
                     >
                       {t.auth.createWorkspace}
                     </button>
@@ -658,7 +719,7 @@ export function AuthPage({
                         <button
                           type="button"
                           className="text-xs font-medium text-[#0B5D55] hover:underline"
-                          onClick={() => handleNavigateMode("forgot")}
+                          onClick={() => void handleNavigateMode("forgot")}
                         >
                           {t.auth.forgotPassword}
                         </button>
@@ -817,7 +878,7 @@ export function AuthPage({
                   <button
                     type="button"
                     className="font-semibold text-[#0B5D55] hover:underline"
-                    onClick={() => handleNavigateMode(mode === "signup" ? "signin" : "signup")}
+                    onClick={() => void handleNavigateMode(mode === "signup" ? "signin" : "signup")}
                   >
                     {mode === "signup" ? "Sign in" : "Create account"}
                   </button>
@@ -828,7 +889,7 @@ export function AuthPage({
                   <button
                     type="button"
                     className="font-semibold text-[#0B5D55] hover:underline"
-                    onClick={() => handleNavigateMode("signin")}
+                    onClick={() => void handleNavigateMode("signin")}
                   >
                     Back to sign in
                   </button>

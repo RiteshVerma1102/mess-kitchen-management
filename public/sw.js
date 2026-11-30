@@ -41,15 +41,13 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Never cache API routes, non-GET methods, or external services (Firebase, Google, etc.)
+  // Never intercept cross-origin requests (Firebase Auth, Google OAuth, Firestore, Razorpay, fonts)
+  // or same-origin API/auth handler routes.
   if (
+    url.origin !== self.location.origin ||
     request.method !== "GET" ||
     url.pathname.startsWith("/api/") ||
-    url.hostname.includes("firestore.googleapis.com") ||
-    url.hostname.includes("identitytoolkit.googleapis.com") ||
-    url.hostname.includes("securetoken.googleapis.com") ||
-    url.hostname.includes("googleapis.com") ||
-    url.hostname.includes("razorpay.com")
+    url.pathname.startsWith("/__/")
   ) {
     return;
   }

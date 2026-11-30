@@ -76,6 +76,8 @@ let cachedAuth: Auth | null = null;
 let authEmulatorConnected = false;
 let firestoreEmulatorConnected = false;
 let lastSuccessfulWriteIso: string | null = null;
+let lastAppliedRememberBrowser: boolean | null = null;
+const ensureProfileLocks = new Map<string, Promise<void>>();
 
 function shouldUseFirebaseEmulators(): boolean {
   if (typeof window === "undefined") return false;
@@ -159,11 +161,29 @@ export function formatFirebaseAuthError(error: unknown): string {
   if (code === "auth/operation-not-allowed" || message.includes("operation-not-allowed")) {
     return "This sign-in method is not enabled yet. In Firebase Console -> Authentication -> Sign-in method, enable Email/Password and Google.";
   }
-  if (code === "auth/popup-blocked") {
+  if (code === "auth/popup-blocked" || code === "auth/redirecting-to-google") {
     return "Popup was blocked by the browser. Redirecting to Google sign-in...";
   }
   if (code === "auth/popup-closed-by-user") {
     return "Google sign-in popup was closed before completing.";
+  }
+  if (code === "auth/cancelled-popup-request") {
+    return "Google sign-in popup was interrupted by another sign-in attempt. Please try again.";
+  }
+  if (code === "auth/account-exists-with-different-credential") {
+    return "An account already exists with this email using a different sign-in method. Sign in with your existing method first.";
+  }
+  if (code === "auth/user-disabled") {
+    return "This account has been disabled. Contact your FoodFlow workspace administrator.";
+  }
+  if (code === "auth/invalid-action-code" || code === "auth/expired-action-code") {
+    return "This verification or password reset link is invalid or has expired. Request a new link and try again.";
+  }
+  if (code === "auth/unauthorized-continue-uri") {
+    return `The redirect URL domain "${host}" is not allowlisted in Firebase Authorized Domains.`;
+  }
+  if (code === "auth/requires-recent-login") {
+    return "For security, please sign out and sign in again before completing this action.";
   }
   if (code === "auth/user-not-found") {
     return "No account was found with that email address.";
@@ -255,13 +275,22 @@ export async function testFirestoreConnection(): Promise<boolean> {
 
 export async function applyAuthPersistence(rememberBrowser: boolean): Promise<void> {
   if (typeof window === "undefined") return;
+  if (lastAppliedRememberBrowser === rememberBrowser) return;
   const auth = getFirebaseAuth();
   await setPersistence(auth, rememberBrowser ? browserLocalPersistence : browserSessionPersistence);
+  lastAppliedRememberBrowser = rememberBrowser;
 }
 
 export async function signInWithGooglePopup(rememberBrowser = true): Promise<User> {
   const auth = getFirebaseAuth();
-  await applyAuthPersistence(rememberBrowser);
+  // Keep signInWithPopup synchronous inside the click gesture when using default local persistence
+  // or when persistence was already applied on toggle, so browsers do not block the popup.
+  if (
+    lastAppliedRememberBrowser !== rememberBrowser &&
+    !(rememberBrowser && lastAppliedRememberBrowser === null)
+  ) {
+    await applyAuthPersistence(rememberBrowser);
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   try {
@@ -274,21 +303,33 @@ export async function signInWithGooglePopup(rememberBrowser = true): Promise<Use
         : "";
     if (code === "auth/popup-blocked") {
       await signInWithRedirect(auth, provider);
-      throw new Error("Redirecting to Google sign-in...");
+      const redirectErr = new Error("Redirecting to Google sign-in...") as Error & {
+        code?: string;
+      };
+      redirectErr.code = "auth/redirecting-to-google";
+      throw redirectErr;
     }
     throw error;
   }
 }
 
-export async function consumeGoogleRedirectResult(): Promise<User | null> {
-  if (typeof window === "undefined") return null;
+export async function consumeGoogleRedirectResultDetailed(): Promise<{
+  user: User | null;
+  error: unknown | null;
+}> {
+  if (typeof window === "undefined") return { user: null, error: null };
   try {
     const result = await getRedirectResult(getFirebaseAuth());
-    return result?.user ?? null;
+    return { user: result?.user ?? null, error: null };
   } catch (error) {
     console.warn("[auth] getRedirectResult:", formatFirebaseAuthError(error));
-    return null;
+    return { user: null, error };
   }
+}
+
+export async function consumeGoogleRedirectResult(): Promise<User | null> {
+  const { user } = await consumeGoogleRedirectResultDetailed();
+  return user;
 }
 
 export async function signUpWithEmailPassword(params: {
@@ -350,33 +391,58 @@ function sanitizeId(raw: string, fallback = "doc"): string {
 
 export async function ensureUserProfile(user: User): Promise<void> {
   if (!user.emailVerified) return;
-  const db = getFirebaseDb();
-  const profileRef = doc(db, "users", user.uid);
-  const displayName = (
-    user.displayName?.trim() ||
-    user.email?.split("@")[0] ||
-    "Mess Member"
-  ).slice(0, 120);
-  const email = (user.email || "member@foodflow.in").trim().toLowerCase().slice(0, 160);
-  const photo = (user.photoURL || "").slice(0, 500);
+  const existingTask = ensureProfileLocks.get(user.uid);
+  if (existingTask) return existingTask;
 
-  try {
-    const existing = await getDoc(profileRef);
-    if (!existing.exists()) {
-      await setDoc(profileRef, {
-        uid: user.uid,
-        name: displayName,
-        email,
-        photo,
-        defaultWorkspaceId: null,
-        language: "en",
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      recordLastWriteSuccess();
+  const task = (async () => {
+    const db = getFirebaseDb();
+    const profileRef = doc(db, "users", user.uid);
+    const displayName = (
+      user.displayName?.trim() ||
+      user.email?.split("@")[0] ||
+      "Mess Member"
+    ).slice(0, 120);
+    const email = (user.email || "member@foodflow.in").trim().toLowerCase().slice(0, 160);
+    const photo = (user.photoURL || "").slice(0, 500);
+
+    try {
+      let existing;
+      try {
+        existing = await getDocFromServer(profileRef);
+      } catch {
+        existing = await getDoc(profileRef);
+      }
+      if (!existing.exists()) {
+        try {
+          await setDoc(profileRef, {
+            uid: user.uid,
+            name: displayName,
+            email,
+            photo,
+            defaultWorkspaceId: null,
+            language: "en",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          recordLastWriteSuccess();
+        } catch (writeError) {
+          // If another tab created the profile concurrently, verify on server before failing.
+          const verify = await getDocFromServer(profileRef).catch(() => null);
+          if (!verify?.exists()) {
+            throw writeError;
+          }
+        }
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+  })();
+
+  ensureProfileLocks.set(user.uid, task);
+  try {
+    await task;
+  } finally {
+    ensureProfileLocks.delete(user.uid);
   }
 }
 

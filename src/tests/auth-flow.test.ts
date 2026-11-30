@@ -18,6 +18,21 @@ describe("FoodFlow Firebase Auth & Workspace RBAC", () => {
     expect(formatFirebaseAuthError({ code: "auth/wrong-password" })).toContain(
       "Incorrect email or password",
     );
+    expect(formatFirebaseAuthError({ code: "auth/operation-not-allowed" })).toContain(
+      "Sign-in method",
+    );
+    expect(formatFirebaseAuthError({ code: "auth/redirecting-to-google" })).toContain(
+      "Redirecting to Google",
+    );
+    expect(formatFirebaseAuthError({ code: "auth/expired-action-code" })).toContain(
+      "invalid or has expired",
+    );
+    expect(formatFirebaseAuthError({ code: "auth/invalid-action-code" })).toContain(
+      "invalid or has expired",
+    );
+    expect(
+      formatFirebaseAuthError({ code: "auth/account-exists-with-different-credential" }),
+    ).toContain("different sign-in method");
   });
 
   it("enforces role-based page visibility across all 5 mess roles", () => {
