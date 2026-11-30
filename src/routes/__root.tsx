@@ -158,7 +158,7 @@ function RootShell({ children }: { children: ReactNode }) {
         {children}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if("serviceWorker" in navigator&&window.location.protocol==="https:"){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(e){console.warn("[SW] Registration failed:",e);});});}`,
+            __html: `if("serviceWorker" in navigator&&window.location.protocol==="https:"){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(function(reg){if(reg&&typeof reg.update==="function"){reg.update().catch(function(){});}}).catch(function(e){console.warn("[SW] Registration failed:",e);});});}`,
           }}
         />
         <Scripts />

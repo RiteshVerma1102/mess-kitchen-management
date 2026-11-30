@@ -21,6 +21,7 @@ vi.mock("firebase/app", () => ({
 vi.mock("firebase/auth", () => ({
   browserLocalPersistence: { type: "LOCAL" },
   browserSessionPersistence: { type: "SESSION" },
+  inMemoryPersistence: { type: "NONE" },
   confirmPasswordReset: vi.fn(),
   connectAuthEmulator: vi.fn(),
   createUserWithEmailAndPassword: vi.fn(),
@@ -126,5 +127,41 @@ describe("FoodFlow Firebase Auth Handlers & Concurrency", () => {
 
     expect(getDocFromServerMock).toHaveBeenCalledTimes(1);
     expect(setDocMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back through auth persistence tiers when browser storage is blocked", async () => {
+    setPersistenceMock
+      .mockRejectedValueOnce(new Error("SecurityError: localStorage disabled"))
+      .mockRejectedValueOnce(new Error("SecurityError: sessionStorage disabled"))
+      .mockResolvedValueOnce(undefined);
+
+    vi.resetModules();
+    const { applyAuthPersistence } = await import("@/lib/firebase");
+    await applyAuthPersistence(true);
+
+    expect(setPersistenceMock).toHaveBeenCalledTimes(3);
+    expect(setPersistenceMock.mock.calls[0]?.[1]).toEqual({ type: "LOCAL" });
+    expect(setPersistenceMock.mock.calls[1]?.[1]).toEqual({ type: "SESSION" });
+    expect(setPersistenceMock.mock.calls[2]?.[1]).toEqual({ type: "NONE" });
+  });
+
+  it("does not render false offline banner during Node 24 SSR when navigator.onLine is undefined", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { OfflineIndicator } = await import("@/components/pwa-controls");
+    const React = await import("react");
+
+    const origDescriptor = Object.getOwnPropertyDescriptor(globalThis.navigator, "onLine");
+    Object.defineProperty(globalThis.navigator, "onLine", {
+      value: undefined,
+      configurable: true,
+    });
+    try {
+      const html = renderToStaticMarkup(React.createElement(OfflineIndicator));
+      expect(html).toBe("");
+    } finally {
+      if (origDescriptor) {
+        Object.defineProperty(globalThis.navigator, "onLine", origDescriptor);
+      }
+    }
   });
 });

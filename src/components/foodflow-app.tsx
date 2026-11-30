@@ -2619,7 +2619,7 @@ export function FoodFlowApp({ page }: { page: FoodFlowPage }) {
       return { ok: true, message: `Verified sample pass for ${studentName} (${mealType}).` };
     }
 
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
       await queueAttendance({
         clientUuid: crypto.randomUUID(),
         studentId: studentCode,

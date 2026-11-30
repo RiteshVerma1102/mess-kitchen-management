@@ -71,18 +71,59 @@ export function usePWAInstall() {
 }
 
 export function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== "undefined" ? navigator.onLine : true,
-  );
+  // Always initialize online on SSR and initial client render so Node 24's
+  // global navigator (where navigator.onLine is undefined) never bakes a false
+  // "Working offline" banner into server HTML or causes hydration mismatches.
+  const [isOnline, setIsOnline] = useState<boolean>(true);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    let active = true;
+    let controller: AbortController | null = null;
+
+    const verifyConnectivity = async () => {
+      const browserSaysOnline =
+        typeof navigator !== "undefined" && typeof navigator.onLine === "boolean"
+          ? navigator.onLine
+          : true;
+
+      if (browserSaysOnline) {
+        if (active) setIsOnline(true);
+        return;
+      }
+
+      // Some browsers, privacy modes, and VMs report navigator.onLine === false
+      // even when the app server is reachable; verify via a lightweight probe.
+      controller?.abort();
+      controller = new AbortController();
+      const timeout = window.setTimeout(() => controller?.abort(), 3000);
+      try {
+        const res = await fetch("/api/health", {
+          method: "HEAD",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (active) setIsOnline(res.ok);
+      } catch {
+        if (active) setIsOnline(false);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    };
+
+    void verifyConnectivity();
+    const handleOnline = () => {
+      if (active) setIsOnline(true);
+    };
+    const handleOffline = () => {
+      void verifyConnectivity();
+    };
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
     return () => {
+      active = false;
+      controller?.abort();
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };

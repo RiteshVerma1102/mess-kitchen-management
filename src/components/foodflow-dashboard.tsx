@@ -3065,9 +3065,7 @@ function AttendancePage({ props }: { props: DashboardProps }) {
         )
       : attendance;
 
-  const [isOnline, setIsOnline] = useState(
-    typeof navigator !== "undefined" ? navigator.onLine : true,
-  );
+  const [isOnline, setIsOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
   const [scanInput, setScanInput] = useState("");
@@ -3095,6 +3093,9 @@ function AttendancePage({ props }: { props: DashboardProps }) {
 
   useEffect(() => {
     refreshQueueCount();
+    if (typeof navigator !== "undefined" && typeof navigator.onLine === "boolean") {
+      setIsOnline(navigator.onLine);
+    }
     const handleOnline = () => {
       setIsOnline(true);
       void handleSync();

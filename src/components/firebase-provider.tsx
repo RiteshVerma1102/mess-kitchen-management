@@ -17,6 +17,7 @@ import {
   formatFirebaseAuthError,
   getFirebaseAuth,
   getLastSuccessfulWriteIso,
+  hasPendingGoogleRedirect,
   resendVerificationForCurrentUser,
   sendFirebasePasswordReset,
   signInWithEmailPassword,
@@ -335,21 +336,35 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       );
     });
 
-    void consumeGoogleRedirectResultDetailed().then(({ user: redirectUser, error }) => {
-      if (!active) return;
-      if (error) {
-        setAuthRedirectError(formatFirebaseAuthError(error));
-      } else if (redirectUser) {
-        setAuthRedirectError(null);
-        setUser(redirectUser);
-        setAuthRevision((r) => r + 1);
-        void resolveWorkspaceContext(redirectUser);
-      }
-    });
+    if (hasPendingGoogleRedirect()) {
+      void consumeGoogleRedirectResultDetailed().then(({ user: redirectUser, error }) => {
+        if (!active) return;
+        if (error) {
+          setAuthRedirectError(formatFirebaseAuthError(error));
+        } else if (redirectUser) {
+          setAuthRedirectError(null);
+          setUser(redirectUser);
+          setAuthRevision((r) => r + 1);
+          void resolveWorkspaceContext(redirectUser);
+        }
+      });
+    }
 
     const auth = getFirebaseAuth();
+    // Safety timer so strict privacy browsers / slow mobile networks never stay
+    // stuck indefinitely on the initial loading spinner before Auth settles.
+    const loadingFallbackTimer =
+      typeof window !== "undefined"
+        ? window.setTimeout(() => {
+            if (active) setLoading(false);
+          }, 3500)
+        : null;
+
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       if (!active) return;
+      if (loadingFallbackTimer !== null) {
+        window.clearTimeout(loadingFallbackTimer);
+      }
       setUser(nextUser);
       setAuthRevision((r) => r + 1);
       setLoading(false);
@@ -358,6 +373,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      if (loadingFallbackTimer !== null) {
+        window.clearTimeout(loadingFallbackTimer);
+      }
       unsubscribe();
     };
   }, [resolveWorkspaceContext]);

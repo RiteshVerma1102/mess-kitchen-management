@@ -1,4 +1,4 @@
-const CACHE_NAME = "foodflow-cache-v1";
+const CACHE_NAME = "foodflow-cache-v2";
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_ASSETS = [
@@ -10,11 +10,32 @@ const PRECACHE_ASSETS = [
   "/brand/foodflow-mark.svg",
 ];
 
+function isAuthOrOAuthUrl(url) {
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/__/") ||
+    url.pathname === "/login" ||
+    url.pathname === "/signup" ||
+    url.pathname.startsWith("/auth") ||
+    url.pathname === "/forgot-password" ||
+    url.pathname === "/reset-password"
+  ) {
+    return true;
+  }
+  return (
+    url.searchParams.has("oobCode") ||
+    url.searchParams.has("code") ||
+    url.searchParams.has("state") ||
+    url.searchParams.has("apiKey")
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .catch(() => undefined)
       .then(() => self.skipWaiting()),
   );
 });
@@ -41,20 +62,27 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Never intercept cross-origin requests (Firebase Auth, Google OAuth, Firestore, Razorpay, fonts)
-  // or same-origin API/auth handler routes.
-  if (
-    url.origin !== self.location.origin ||
-    request.method !== "GET" ||
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/__/")
-  ) {
+  // Never intercept cross-origin requests (Firebase Auth, Google OAuth, Firestore, Razorpay, fonts),
+  // non-GET requests, API routes, auth routes, or OAuth callback parameters.
+  if (url.origin !== self.location.origin || request.method !== "GET" || isAuthOrOAuthUrl(url)) {
     return;
   }
 
-  // Handle navigation requests: network first with offline fallback
+  // Handle app navigation requests: network first with guaranteed Response offline fallback
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
+    event.respondWith(
+      fetch(request).catch(() =>
+        caches.match(OFFLINE_URL).then(
+          (cached) =>
+            cached ||
+            new Response("You appear to be offline.", {
+              status: 503,
+              statusText: "Offline",
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            }),
+        ),
+      ),
+    );
     return;
   }
 
@@ -76,11 +104,7 @@ self.addEventListener("fetch", (event) => {
         });
       }),
     );
-    return;
   }
-
-  // Default: direct fetch
-  event.respondWith(fetch(request));
 });
 
 self.addEventListener("message", (event) => {

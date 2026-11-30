@@ -8,6 +8,7 @@ import {
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
+  inMemoryPersistence,
   sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
@@ -273,12 +274,58 @@ export async function testFirestoreConnection(): Promise<boolean> {
   return status.connected;
 }
 
+const REDIRECT_PENDING_KEY = "foodflow_google_redirect_pending";
+
+function markGoogleRedirectPending(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(REDIRECT_PENDING_KEY, "1");
+  } catch {
+    // Ignore storage errors in restricted private browsing modes
+  }
+}
+
+function clearGoogleRedirectPending(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function hasPendingGoogleRedirect(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.location.pathname === "/auth/callback") return true;
+  const search = window.location.search || "";
+  if (/(?:[?&])(state|code|firebaseError)=/.test(search)) {
+    return true;
+  }
+  try {
+    return window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+
 export async function applyAuthPersistence(rememberBrowser: boolean): Promise<void> {
   if (typeof window === "undefined") return;
   if (lastAppliedRememberBrowser === rememberBrowser) return;
   const auth = getFirebaseAuth();
-  await setPersistence(auth, rememberBrowser ? browserLocalPersistence : browserSessionPersistence);
-  lastAppliedRememberBrowser = rememberBrowser;
+  const candidates = rememberBrowser
+    ? [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence]
+    : [browserSessionPersistence, inMemoryPersistence];
+  let lastErr: unknown;
+  for (const persistence of candidates) {
+    try {
+      await setPersistence(auth, persistence);
+      lastAppliedRememberBrowser = rememberBrowser;
+      return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
 }
 
 export async function signInWithGooglePopup(rememberBrowser = true): Promise<User> {
@@ -301,8 +348,17 @@ export async function signInWithGooglePopup(rememberBrowser = true): Promise<Use
       typeof error === "object" && error !== null && "code" in error
         ? String((error as { code?: unknown }).code ?? "")
         : "";
-    if (code === "auth/popup-blocked") {
-      await signInWithRedirect(auth, provider);
+    if (
+      code === "auth/popup-blocked" ||
+      code === "auth/operation-not-supported-in-this-environment"
+    ) {
+      markGoogleRedirectPending();
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (redirectError) {
+        clearGoogleRedirectPending();
+        throw redirectError;
+      }
       const redirectErr = new Error("Redirecting to Google sign-in...") as Error & {
         code?: string;
       };
@@ -324,6 +380,8 @@ export async function consumeGoogleRedirectResultDetailed(): Promise<{
   } catch (error) {
     console.warn("[auth] getRedirectResult:", formatFirebaseAuthError(error));
     return { user: null, error };
+  } finally {
+    clearGoogleRedirectPending();
   }
 }
 
