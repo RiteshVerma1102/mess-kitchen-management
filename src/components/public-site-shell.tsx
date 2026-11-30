@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { BrandLogo } from "@/features/marketing/brand";
 import { trackNonPiiEvent } from "@/lib/public-analytics";
+import { ThemeToggle } from "@/lib/theme";
+import { PWAInstallButton } from "@/components/pwa-controls";
 
 const PUBLIC_NAV_LINKS = [
   { label: "Home", to: "/" as const },
@@ -62,16 +64,18 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="hidden items-center gap-2.5 md:flex">
+            <ThemeToggle />
+            <PWAInstallButton />
             <Button
               asChild
               variant="ghost"
-              className="min-h-[42px] rounded-xl px-4 text-sm font-semibold text-foreground hover:bg-muted"
+              className="min-h-[44px] rounded-xl px-4 text-sm font-semibold text-foreground hover:bg-muted"
             >
               <Link to="/login">Sign In</Link>
             </Button>
             <Button
               asChild
-              className="min-h-[42px] rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-sm hover:bg-primary/90"
+              className="min-h-[44px] rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-sm hover:bg-primary/90"
             >
               <Link to="/signup">
                 Start Free <ArrowRight className="ml-1.5 size-4" />
@@ -79,16 +83,19 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
             </Button>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="min-h-[42px] min-w-[42px] rounded-xl border-border bg-card md:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-          >
-            <Menu className="size-5 text-foreground" />
-          </Button>
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="min-h-[44px] min-w-[44px] rounded-xl border-border bg-card"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              <Menu className="size-5 text-foreground" />
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -130,6 +137,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
             </Link>
           </nav>
           <div className="mt-6 flex flex-col gap-2.5 border-t border-border pt-5">
+            <PWAInstallButton className="w-full justify-center" />
             <Button
               asChild
               variant="outline"

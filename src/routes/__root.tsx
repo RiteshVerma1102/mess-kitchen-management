@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import { FirebaseProvider } from "../components/firebase-provider";
 import { PublicSiteShell } from "../components/public-site-shell";
+import { ThemeProvider } from "../lib/theme";
+import { OfflineIndicator } from "../components/pwa-controls";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -93,13 +95,17 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#1f5f63" },
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover",
+      },
+      { name: "theme-color", content: "#0b5d55" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: "FoodFlow" },
       { title: "FoodFlow — Mess & canteen management" },
       {
         name: "description",
@@ -125,9 +131,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/brand/foodflow-mark.svg", type: "image/svg+xml" },
       { rel: "alternate icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/brand/foodflow-mark-1024.png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -138,12 +145,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("foodflow_theme");var isDark=t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(isDark){document.documentElement.classList.add("dark");}}catch(e){}})();`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>
         {children}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if("serviceWorker" in navigator&&window.location.protocol==="https:"){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(e){console.warn("[SW] Registration failed:",e);});});}`,
+          }}
+        />
         <Scripts />
       </body>
     </html>
@@ -155,10 +172,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <FirebaseProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-      </FirebaseProvider>
+      <ThemeProvider>
+        <FirebaseProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <OfflineIndicator />
+        </FirebaseProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

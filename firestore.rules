@@ -1097,7 +1097,7 @@ service cloud.firestore {
         allow list: if (isWsStaff(workspaceId) && resource.data.workspaceId == workspaceId) || (isWorkspaceMember(workspaceId) && resource.data.workspaceId == workspaceId && resource.data.userId == request.auth.uid);
         allow create: if isValidId(workspaceId) && isValidId(docId) && isWorkspaceMember(workspaceId) && isValidLeaveRequest(incoming(), workspaceId) && incoming().userId == request.auth.uid && incoming().createdBy == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
         allow update: if isValidId(workspaceId) && isValidId(docId) && canManageLeaveRequests(workspaceId) && isValidLeaveRequest(incoming(), workspaceId) && incoming().userId == existing().userId && incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rebatePaise', 'updatedAt']);
-        allow delete: if isValidId(workspaceId) && isValidId(docId) && isWsAdmin(workspaceId);
+        allow delete: if isValidId(workspaceId) && isValidId(docId) && (isWsAdmin(workspaceId) || (isWorkspaceMember(workspaceId) && existing().userId == request.auth.uid && existing().status == 'pending'));
       }
 
       // Data Health Diagnostics

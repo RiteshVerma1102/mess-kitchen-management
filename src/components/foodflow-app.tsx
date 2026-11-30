@@ -459,6 +459,9 @@ export function FoodFlowApp({ page }: { page: FoodFlowPage }) {
     user,
     loading: authLoading,
     workspaceLoading,
+    workspaceError,
+    firestoreConnected,
+    firestoreDiagnostic,
     profile,
     activeWorkspace,
     activeMember,
@@ -511,6 +514,7 @@ export function FoodFlowApp({ page }: { page: FoodFlowPage }) {
   const [leaves, setLeaves] = useState<LeaveRequestDoc[]>([]);
   const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMemberDoc[]>([]);
   const [workspaceInvites, setWorkspaceInvites] = useState<WorkspaceInviteDoc[]>([]);
+  const [listenerError, setListenerError] = useState<string | null>(null);
 
   // Modal state
   const [action, setAction] = useState<ActionName | null>(null);
@@ -621,23 +625,47 @@ export function FoodFlowApp({ page }: { page: FoodFlowPage }) {
       return;
     }
 
+    setListenerError(null);
+    const handleSubError = (label: string) => (err: Error) => {
+      setListenerError((prev) => prev ?? `${label}: ${err.message}`);
+    };
     const unsubs: (() => void)[] = [];
-    unsubs.push(subscribeSubcollection<HallDoc>(wsId, "halls", setHalls));
-    unsubs.push(subscribeSubcollection<MealSlotConfigDoc>(wsId, "mealSlots", setMealSlots));
     unsubs.push(
-      subscribeSubcollection<MenuPlanDoc>(wsId, "menus", setMenus, { orderByField: "serviceDate" }),
+      subscribeSubcollection<HallDoc>(wsId, "halls", setHalls, {
+        onError: handleSubError("halls"),
+      }),
     );
-    unsubs.push(subscribeSubcollection<RecipeDoc>(wsId, "recipes", setRecipes));
+    unsubs.push(
+      subscribeSubcollection<MealSlotConfigDoc>(wsId, "mealSlots", setMealSlots, {
+        onError: handleSubError("mealSlots"),
+      }),
+    );
+    unsubs.push(
+      subscribeSubcollection<MenuPlanDoc>(wsId, "menus", setMenus, {
+        orderByField: "serviceDate",
+        onError: handleSubError("menus"),
+      }),
+    );
+    unsubs.push(
+      subscribeSubcollection<RecipeDoc>(wsId, "recipes", setRecipes, {
+        onError: handleSubError("recipes"),
+      }),
+    );
     unsubs.push(
       subscribeSubcollection<CalendarEventDoc>(wsId, "calendarEvents", setCalendarEvents, {
         orderByField: "eventDate",
+        onError: handleSubError("calendarEvents"),
       }),
     );
-    unsubs.push(subscribeSubcollection<NotificationDoc>(wsId, "notifications", setNotifications));
-    unsubs.push(subscribeWorkspaceMembers(wsId, setWorkspaceMembers));
+    unsubs.push(
+      subscribeSubcollection<NotificationDoc>(wsId, "notifications", setNotifications, {
+        onError: handleSubError("notifications"),
+      }),
+    );
+    unsubs.push(subscribeWorkspaceMembers(wsId, setWorkspaceMembers, handleSubError("members")));
 
     if (role === "admin") {
-      unsubs.push(subscribeWorkspaceInvites(wsId, setWorkspaceInvites));
+      unsubs.push(subscribeWorkspaceInvites(wsId, setWorkspaceInvites, handleSubError("invites")));
     } else {
       setWorkspaceInvites([]);
     }
@@ -2546,13 +2574,32 @@ export function FoodFlowApp({ page }: { page: FoodFlowPage }) {
     rawCodeOrRoll,
     mealType,
   }) => {
-    const clean = rawCodeOrRoll.trim().toUpperCase();
+    let clean = rawCodeOrRoll.trim().toUpperCase();
     if (!clean) {
       return { ok: false, message: "Enter a student roll code or rotating QR pass token." };
+    }
+    let scannedStudentCode: string | null = null;
+    if (clean.startsWith("FFPASS:")) {
+      const parts = clean.split(":");
+      if (parts.length >= 3) {
+        scannedStudentCode = parts[1] ?? null;
+        clean = parts[2] ?? clean;
+      } else if (parts.length === 2) {
+        clean = parts[1] ?? clean;
+      }
     }
     const hallCode = activeWorkspace?.id?.slice(0, 6).toUpperCase() || "HALL";
     const nowMs = Date.now();
     const matchedStudent = students.find((stu) => {
+      if (scannedStudentCode && stu.studentCode.toUpperCase() === scannedStudentCode) {
+        const curTok = generateDynamicDiningPassToken(stu.studentCode, hallCode, nowMs).token;
+        const prevTok = generateDynamicDiningPassToken(
+          stu.studentCode,
+          hallCode,
+          nowMs - 60_000,
+        ).token;
+        if (clean === curTok || clean === prevTok) return true;
+      }
       if (stu.studentCode.toUpperCase() === clean) return true;
       const curTok = generateDynamicDiningPassToken(stu.studentCode, hallCode, nowMs).token;
       const prevTok = generateDynamicDiningPassToken(
@@ -2563,7 +2610,7 @@ export function FoodFlowApp({ page }: { page: FoodFlowPage }) {
       return clean === curTok || clean === prevTok;
     });
 
-    const studentCode = matchedStudent?.studentCode ?? clean.split("-")[1] ?? clean;
+    const studentCode = matchedStudent?.studentCode ?? scannedStudentCode ?? clean;
     const studentName = matchedStudent?.name ?? `Pass Holder (${studentCode})`;
     const hallName = matchedStudent?.hallName || halls[0]?.name || "Main Dining Hall";
     const today = dateKey(new Date());
@@ -3143,6 +3190,39 @@ export function FoodFlowApp({ page }: { page: FoodFlowPage }) {
                 </Button>
               </div>
             )}
+          </div>
+        )}
+
+        {dataMode === "live" && (workspaceError || listenerError) && (
+          <div
+            role="alert"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-destructive/40 bg-destructive-soft px-3.5 py-2.5 text-destructive"
+          >
+            <div className="min-w-0 flex-1 text-xs">
+              <p className="font-bold">Firestore connection or permission issue</p>
+              <p className="truncate opacity-90">{workspaceError || listenerError}</p>
+              {!firestoreConnected && firestoreDiagnostic && (
+                <p className="truncate text-[11px] opacity-80">{firestoreDiagnostic}</p>
+              )}
+            </div>
+            <div className="flex shrink-0 gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 rounded-full border-destructive/30 bg-card px-3 text-[11px] font-semibold text-destructive"
+                onClick={() => void refreshWorkspaceContext()}
+              >
+                Retry Connection
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 rounded-full border-destructive/30 bg-card px-3 text-[11px] font-semibold text-destructive"
+                onClick={() => void navigate({ to: "/settings" })}
+              >
+                Diagnostics
+              </Button>
+            </div>
           </div>
         )}
 

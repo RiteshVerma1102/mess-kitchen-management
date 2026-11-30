@@ -102,6 +102,7 @@ describe("Online UPI Test Mode Payment Endpoints", () => {
     delete process.env["RAZORPAY_KEY_ID"];
     delete process.env["RAZORPAY_KEY_SECRET"];
     delete process.env["RAZORPAY_WEBHOOK_SECRET"];
+    delete process.env["FOODFLOW_PAYMENT_SECRET"];
 
     setFirebaseTokenVerifierForTests(async (tok) => {
       if (tok === "tok-aarav") {
@@ -460,5 +461,53 @@ describe("Online UPI Test Mode Payment Endpoints", () => {
     const failData = (await failRes.json()) as { ok: boolean; order: { status: string } };
     expect(failData.ok).toBe(false);
     expect(failData.order.status).toBe("failed");
+  });
+
+  it("verifies UPI payments statelessly across serverless instances when orderToken and FOODFLOW_PAYMENT_SECRET are set", async () => {
+    process.env["FOODFLOW_PAYMENT_SECRET"] = "serverless_hmac_secret_test_value";
+
+    const createRes = await callApi("/api/payments/create-order", {
+      method: "POST",
+      headers: authHeaders("tok-aarav"),
+      body: JSON.stringify({
+        workspaceId: "ws-1",
+        invoiceId: "inv-2026-04-24CS101",
+        vpa: "success@razorpay",
+      }),
+    });
+    expect(createRes.status).toBe(200);
+    const created = (await createRes.json()) as {
+      order: { orderId: string };
+      orderToken?: string;
+      testCheckoutToken: { paymentId: string; signature: string };
+    };
+    expect(typeof created.orderToken).toBe("string");
+
+    // Simulate routing verify-signature to a brand-new serverless container with empty /tmp store
+    resetPaymentTestStores({ clearDisk: true });
+
+    const verifyRes = await callApi("/api/payments/verify-signature", {
+      method: "POST",
+      headers: authHeaders("tok-aarav"),
+      body: JSON.stringify({
+        orderId: created.order.orderId,
+        orderToken: created.orderToken,
+        paymentId: created.testCheckoutToken.paymentId,
+        signature: created.testCheckoutToken.signature,
+        vpa: "success@razorpay",
+      }),
+    });
+    expect(verifyRes.status).toBe(200);
+    const verified = (await verifyRes.json()) as {
+      ok: boolean;
+      verified: boolean;
+      order: { status: string; receiptNo: string };
+    };
+    expect(verified.ok).toBe(true);
+    expect(verified.verified).toBe(true);
+    expect(verified.order.status).toBe("captured");
+    expect(verified.order.receiptNo).toContain("FF-UPI-24CS101");
+
+    delete process.env["FOODFLOW_PAYMENT_SECRET"];
   });
 });

@@ -21,7 +21,7 @@ import {
   signInWithGooglePopup,
   signOutFirebaseUser,
   signUpWithEmailPassword,
-  testFirestoreConnection,
+  testFirestoreConnectionDetailed,
 } from "@/lib/firebase";
 import {
   ensureAutoDefaultWorkspace,
@@ -47,6 +47,8 @@ interface FirebaseAuthContextValue {
   loading: boolean;
   workspaceLoading: boolean;
   firestoreConnected: boolean;
+  firestoreDiagnostic: string | null;
+  workspaceError: string | null;
   profile: UserProfileDoc | null;
   memberships: UserWorkspaceMembership[];
   activeWorkspace: WorkspaceDoc | null;
@@ -76,6 +78,8 @@ const FirebaseAuthContext = createContext<FirebaseAuthContextValue>({
   loading: true,
   workspaceLoading: false,
   firestoreConnected: false,
+  firestoreDiagnostic: null,
+  workspaceError: null,
   profile: null,
   memberships: [],
   activeWorkspace: null,
@@ -164,6 +168,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [firestoreConnected, setFirestoreConnected] = useState(false);
+  const [firestoreDiagnostic, setFirestoreDiagnostic] = useState<string | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfileDoc | null>(null);
   const [memberships, setMemberships] = useState<UserWorkspaceMembership[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceDoc | null>(null);
@@ -197,11 +203,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         setMemberships([]);
         setActiveWorkspace(null);
         setActiveMember(null);
+        setWorkspaceError(null);
         setWorkspaceLoading(false);
         return;
       }
 
       setWorkspaceLoading(true);
+      setWorkspaceError(null);
       try {
         await ensureUserProfile(targetUser);
         const pendingCode =
@@ -245,10 +253,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           null;
 
         if (chosen) {
-          const { workspace, member } = await loadWorkspaceAndMember(
+          const { workspace, member, error } = await loadWorkspaceAndMember(
             chosen.workspaceId,
             targetUser.uid,
           );
+          if (error) {
+            setWorkspaceError(`Could not load workspace "${chosen.workspaceName}": ${error}`);
+          }
           setActiveWorkspace(workspace);
           setActiveMember(member);
           if (workspace && typeof window !== "undefined") {
@@ -260,7 +271,17 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         }
         markWriteRecorded();
       } catch (error) {
-        console.warn("[FirebaseProvider] Workspace hydration failed:", error);
+        let message = error instanceof Error ? error.message : String(error);
+        try {
+          const parsed = JSON.parse(message) as { error?: string; path?: string };
+          if (parsed.error) {
+            message = `${parsed.error}${parsed.path ? ` (${parsed.path})` : ""}`;
+          }
+        } catch {
+          // keep plain text
+        }
+        setWorkspaceError(message || "Could not connect to your FoodFlow Firestore workspace.");
+        console.warn("[FirebaseProvider] Workspace hydration failed:", message);
       } finally {
         setWorkspaceLoading(false);
       }
@@ -270,8 +291,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void testFirestoreConnection().then((ok) => {
-      if (active) setFirestoreConnected(ok);
+    void testFirestoreConnectionDetailed().then((status) => {
+      if (!active) return;
+      setFirestoreConnected(status.connected);
+      setFirestoreDiagnostic(
+        status.connected
+          ? null
+          : status.errorMessage || status.errorCode || "Firestore server unreachable.",
+      );
     });
 
     void consumeGoogleRedirectResult();
@@ -397,6 +424,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       loading,
       workspaceLoading,
       firestoreConnected,
+      firestoreDiagnostic,
+      workspaceError,
       profile,
       memberships,
       activeWorkspace,
@@ -421,6 +450,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       loading,
       workspaceLoading,
       firestoreConnected,
+      firestoreDiagnostic,
+      workspaceError,
       profile,
       memberships,
       activeWorkspace,

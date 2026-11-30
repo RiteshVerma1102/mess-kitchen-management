@@ -4,6 +4,18 @@
  * active residency fallback, safety buffers, and MAPE accuracy evaluation.
  */
 
+export {
+  FORECAST_MODEL_VERSION,
+  calendarFactorFor,
+  forecastDemand,
+  mape,
+  type CalendarImpact,
+  type DayActual,
+  type ForecastFactors,
+  type ForecastInput,
+  type ForecastResult,
+} from "./domain/forecast";
+
 export interface HistoricalRecord {
   serviceDate: string;
   mealType: "breakfast" | "lunch" | "snacks" | "dinner";

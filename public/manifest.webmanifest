@@ -1,0 +1,47 @@
+{
+  "id": "in.foodflow.app",
+  "name": "SmartMess FoodFlow | Campus Kitchen",
+  "short_name": "FoodFlow",
+  "description": "Enterprise mess and campus kitchen operating system for Indian universities, colleges, and hostels.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF8F2",
+  "theme_color": "#0B5D55",
+  "categories": ["education", "food", "business", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dining Portal",
+      "short_name": "Dining",
+      "url": "/student",
+      "description": "Open student QR dining pass, menu, and meal bookings"
+    },
+    {
+      "name": "Operations Overview",
+      "short_name": "Overview",
+      "url": "/overview",
+      "description": "Open mess operations and live attendance counter"
+    }
+  ]
+}

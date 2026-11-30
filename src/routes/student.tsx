@@ -78,7 +78,11 @@ import { foodFlowHead } from "@/lib/foodflow-route-head";
 import { formatINR } from "@/lib/formatters";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { compressImageFileToDataUrl } from "@/lib/image-compress";
+import QRCode from "qrcode";
+import { ThemeToggle } from "@/lib/theme";
+import { PWAInstallButton } from "@/components/pwa-controls";
 import {
+  cancelPendingLeaveRequestAtomic,
   createSubDoc,
   recordOnlineUpiPaymentAtomic,
   subscribeSubcollection,
@@ -433,11 +437,24 @@ function StudentPortalPage() {
 
   const activeBroadcast = useMemo(() => {
     if (isLiveWorkspace) {
-      return (
-        liveNotifications.find(
-          (n) => n.noticeType === "broadcast" && n.id !== dismissedBroadcastId,
-        ) ?? null
-      );
+      const valid = liveNotifications.filter((n) => {
+        if (n.noticeType !== "broadcast" || n.id === dismissedBroadcastId) return false;
+        if (n.createdAt) {
+          try {
+            const ms =
+              typeof n.createdAt === "object" && n.createdAt !== null && "toMillis" in n.createdAt
+                ? (n.createdAt as { toMillis: () => number }).toMillis()
+                : Date.parse(String(n.createdAt));
+            if (Number.isFinite(ms) && Date.now() - ms > 7 * 24 * 60 * 60 * 1000) {
+              return false;
+            }
+          } catch {
+            // keep if cannot parse
+          }
+        }
+        return true;
+      });
+      return valid[0] ?? null;
     }
     if (dismissedBroadcastId === "sample-broadcast") return null;
     return {
@@ -474,6 +491,28 @@ function StudentPortalPage() {
       ),
     [activeWorkspace?.id, nowMs, studentCode],
   );
+
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    let active = true;
+    const payload = `FFPASS:${studentCode}:${dynamicPass.token}`;
+    QRCode.toDataURL(payload, {
+      margin: 2,
+      width: 280,
+      color: { dark: "#0A1F1C", light: "#FFFFFF" },
+      errorCorrectionLevel: "M",
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch((err) => {
+        console.warn("[Student QR] Generation error:", err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [dynamicPass.token, studentCode]);
 
   const planMonthlyPaise = activeWorkspace?.monthlyFeePaise ?? 420_000;
   const perDayRebatePaise = activeWorkspace?.perDayRebatePaise ?? 8_500;
@@ -717,6 +756,21 @@ function StudentPortalPage() {
     }
   };
 
+  const handleCancelLeave = async (leaveId: string) => {
+    if (!isLiveWorkspace || !activeWorkspace?.id || !actor) {
+      setSampleLeaves((prev) => Math.max(0, prev - 1));
+      toast.success("Sample preview: leave cancelled.");
+      return;
+    }
+    try {
+      await cancelPendingLeaveRequestAtomic(activeWorkspace.id, leaveId, actor);
+      markWriteRecorded();
+      toast.success("Leave request cancelled successfully.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to cancel leave request.");
+    }
+  };
+
   const handleComplaintPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -927,6 +981,7 @@ function StudentPortalPage() {
       const orderJson = (await orderRes.json()) as {
         error?: string;
         order?: { orderId: string };
+        orderToken?: string;
         testCheckoutToken?: { paymentId: string; signature: string };
       };
       if (!orderRes.ok || !orderJson.order) {
@@ -941,6 +996,7 @@ function StudentPortalPage() {
         },
         body: JSON.stringify({
           orderId: orderJson.order.orderId,
+          orderToken: orderJson.orderToken,
           paymentId:
             orderJson.testCheckoutToken?.paymentId ||
             `pay_test_${orderJson.order.orderId.slice(-8)}`,
@@ -1120,14 +1176,16 @@ function StudentPortalPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <PWAInstallButton />
+            <ThemeToggle />
             {!user && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => void signInWithGoogle()}
-                className="h-8 shrink-0 rounded-full border-primary/30 bg-card px-2.5 text-[11px] font-bold text-primary hover:bg-primary-soft"
+                className="h-9 min-h-[44px] shrink-0 rounded-full border-primary/30 bg-card px-2.5 text-[11px] font-bold text-primary hover:bg-primary-soft"
               >
-                <LogIn className="mr-1 size-3" />
+                <LogIn className="mr-1 size-3.5" />
                 <span className="hidden sm:inline">Google Sign-In</span>
                 <span className="sm:hidden">Sign In</span>
               </Button>
@@ -1136,14 +1194,16 @@ function StudentPortalPage() {
               variant="ghost"
               size="sm"
               onClick={() => void setLanguage(language === "en" ? "hi" : "en")}
-              className="h-8 shrink-0 rounded-full border border-border bg-card px-2 text-xs font-bold text-foreground sm:px-2.5"
+              className="h-9 min-h-[44px] shrink-0 rounded-full border border-border bg-card px-2.5 text-xs font-bold text-foreground"
+              aria-label="Toggle language"
             >
               <Globe className="mr-1 size-3.5 text-primary" />
               {language === "en" ? "हिंदी" : "EN"}
             </Button>
             <div
               title={studentName}
-              className="hidden size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary sm:grid"
+              aria-label={`Student: ${studentName}`}
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary"
             >
               {initials}
             </div>
@@ -1153,13 +1213,27 @@ function StudentPortalPage() {
 
       <main className="mx-auto max-w-xl px-3.5 pt-3.5 sm:px-4 sm:pt-4">
         {!isLiveWorkspace && (
-          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-saffron/60 bg-saffron-soft px-3 py-2 text-xs text-saffron-foreground">
-            <span className="min-w-0 truncate">
-              <strong>Sample preview:</strong> Join a mess workspace to sync skips &amp; bills.
-            </span>
-            <Link to="/onboarding" className="shrink-0 font-bold text-primary underline">
-              Join Mess
-            </Link>
+          <div className="mb-3 flex flex-col gap-2 rounded-2xl border border-saffron/60 bg-saffron-soft p-3 text-xs text-saffron-foreground sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <strong className="font-bold">Sample preview:</strong> Join your college or hostel
+              mess workspace to sync live skips, meal passes, and monthly billing.
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to="/onboarding"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground shadow-xs hover:bg-primary/90"
+              >
+                Join Mess
+              </Link>
+              {!user && (
+                <Link
+                  to="/login"
+                  className="inline-flex min-h-[44px] items-center rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted"
+                >
+                  Sign In
+                </Link>
+              )}
+            </div>
           </div>
         )}
 
@@ -1176,14 +1250,18 @@ function StudentPortalPage() {
               type="button"
               aria-label="Dismiss announcement"
               onClick={() => setDismissedBroadcastId(activeBroadcast.id)}
-              className="rounded-full p-1 text-foreground/60 hover:bg-black/5 hover:text-foreground"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-foreground/60 hover:bg-black/5 hover:text-foreground"
             >
-              <X className="size-3.5" />
+              <X className="size-4" />
             </button>
           </div>
         )}
 
-        <div className="mb-4 grid grid-cols-5 gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-xs">
+        <div
+          role="tablist"
+          aria-label="Student dining navigation"
+          className="mb-4 grid grid-cols-5 gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-xs"
+        >
           {(
             [
               { id: "menu", label: copy.tabs.menu, icon: Utensils },
@@ -1198,9 +1276,11 @@ function StudentPortalPage() {
             return (
               <button
                 key={t.id}
+                role="tab"
+                aria-selected={active}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-bold leading-tight transition-all ${
+                className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold leading-tight transition-all ${
                   active
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -1317,8 +1397,8 @@ function StudentPortalPage() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-muted/60 p-2.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-muted/60 p-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
                         size="sm"
@@ -1332,7 +1412,7 @@ function StudentPortalPage() {
                             false,
                           )
                         }
-                        className={`h-8 rounded-full px-3 text-[11px] font-bold ${
+                        className={`h-10 min-h-[44px] rounded-full px-3.5 text-xs font-bold ${
                           isSkipped
                             ? "bg-saffron text-saffron-foreground hover:bg-saffron/90"
                             : "border-border bg-card text-foreground"
@@ -1340,12 +1420,12 @@ function StudentPortalPage() {
                       >
                         {!cutoff.allowed ? (
                           <>
-                            <Lock className="mr-1 size-3" />
+                            <Lock className="mr-1.5 size-3.5" />
                             {copy.locked}
                           </>
                         ) : isSkipped ? (
                           <>
-                            <CheckCircle2 className="mr-1 size-3" />
+                            <CheckCircle2 className="mr-1.5 size-3.5" />
                             Re-book
                           </>
                         ) : (
@@ -1366,15 +1446,15 @@ function StudentPortalPage() {
                             !current.tiffinRequested,
                           )
                         }
-                        className={`h-8 rounded-full px-2.5 text-[11px] font-semibold ${
+                        className={`h-10 min-h-[44px] rounded-full px-3 text-xs font-semibold ${
                           current.tiffinRequested ? "bg-primary text-primary-foreground" : "bg-card"
                         }`}
                       >
-                        <PackageCheck className="mr-1 size-3" />
+                        <PackageCheck className="mr-1.5 size-3.5" />
                         {copy.tiffinLabel}
                       </Button>
 
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[11px] font-medium text-muted-foreground">
                         Cut-off: {meal.cutoffLabel || cutoff.cutoffIstLabel}
                       </span>
                     </div>
@@ -1396,11 +1476,11 @@ function StudentPortalPage() {
                             current.tiffinRequested,
                           )
                         }
-                        className="grid size-6 place-items-center rounded-full border border-border bg-card text-foreground disabled:opacity-40"
+                        className="flex size-10 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted disabled:opacity-40"
                       >
-                        <Minus className="size-3" />
+                        <Minus className="size-3.5" />
                       </button>
-                      <span className="w-4 text-center font-mono text-xs font-bold">
+                      <span className="w-5 text-center font-mono text-xs font-bold text-foreground">
                         {current.guestCount}
                       </span>
                       <button
@@ -1415,9 +1495,9 @@ function StudentPortalPage() {
                             current.tiffinRequested,
                           )
                         }
-                        className="grid size-6 place-items-center rounded-full border border-border bg-card text-foreground disabled:opacity-40"
+                        className="flex size-10 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted disabled:opacity-40"
                       >
-                        <Plus className="size-3" />
+                        <Plus className="size-3.5" />
                       </button>
                     </div>
                   </div>
@@ -1438,9 +1518,9 @@ function StudentPortalPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => setRatingMeal(ratingMeal === meal.slot ? null : meal.slot)}
-                      className="h-7 rounded-full border-primary/40 text-[11px] font-bold text-primary hover:bg-primary-soft"
+                      className="h-9 min-h-[44px] rounded-full border-primary/40 px-3.5 text-xs font-bold text-primary hover:bg-primary-soft"
                     >
-                      <Star className="mr-1 size-3 fill-saffron text-saffron" />
+                      <Star className="mr-1 size-3.5 fill-saffron text-saffron" />
                       {copy.rateMeal}
                     </Button>
                   </div>
@@ -1649,9 +1729,17 @@ function StudentPortalPage() {
                 </p>
               </div>
 
-              <div className="mx-auto flex max-w-[240px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-background p-6 shadow-inner">
-                <QrCode className="size-40 text-foreground" />
-                <span className="mt-3 font-mono text-xs font-bold tracking-widest text-primary">
+              <div className="mx-auto flex max-w-[260px] flex-col items-center justify-center rounded-2xl border-2 border-primary/40 bg-white p-4 shadow-inner">
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt="Dining Pass QR"
+                    className="size-48 rounded-lg object-contain"
+                  />
+                ) : (
+                  <QrCode className="size-44 text-slate-900" />
+                )}
+                <span className="mt-2.5 font-mono text-xs font-bold tracking-widest text-[#0B5D55]">
                   {dynamicPass.token}
                 </span>
               </div>
@@ -1757,17 +1845,39 @@ function StudentPortalPage() {
                   liveLeaves.map((l) => (
                     <div
                       key={l.id}
-                      className="flex items-center justify-between rounded-xl border border-border bg-muted/30 p-2.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 p-2.5 text-xs"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-semibold text-foreground">
                           {l.startDate} to {l.endDate} ({l.days}d)
                         </p>
                         <p className="text-[11px] text-muted-foreground">{l.reason}</p>
                       </div>
-                      <Badge variant="outline" className="text-[10px] capitalize">
-                        {l.status}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] capitalize ${
+                            l.status === "approved"
+                              ? "border-success/30 bg-success-soft text-success"
+                              : l.status === "rejected"
+                                ? "border-destructive/30 bg-destructive-soft text-destructive"
+                                : "border-warning/30 bg-warning-soft text-warning"
+                          }`}
+                        >
+                          {l.status}
+                        </Badge>
+                        {l.status === "pending" && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleCancelLeave(l.id)}
+                            className="h-8 min-h-[36px] rounded-lg border-destructive/30 px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive-soft"
+                          >
+                            Cancel
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   ))
                 )}

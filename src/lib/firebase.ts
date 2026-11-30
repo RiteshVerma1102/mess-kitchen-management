@@ -3,6 +3,7 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   confirmPasswordReset,
+  connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   getRedirectResult,
@@ -21,6 +22,7 @@ import {
 } from "firebase/auth";
 import {
   collection,
+  connectFirestoreEmulator,
   doc,
   getDoc,
   getDocFromServer,
@@ -71,7 +73,14 @@ export interface FirestoreErrorInfo {
 let cachedApp: FirebaseApp | null = null;
 let cachedDb: Firestore | null = null;
 let cachedAuth: Auth | null = null;
+let authEmulatorConnected = false;
+let firestoreEmulatorConnected = false;
 let lastSuccessfulWriteIso: string | null = null;
+
+function shouldUseFirebaseEmulators(): boolean {
+  if (typeof window === "undefined") return false;
+  return import.meta.env?.["VITE_USE_FIREBASE_EMULATORS"] === "true";
+}
 
 export function recordLastWriteSuccess(): string {
   lastSuccessfulWriteIso = new Date().toISOString();
@@ -109,6 +118,14 @@ export function getFirebaseDb(): Firestore {
     } else {
       cachedDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
     }
+    if (shouldUseFirebaseEmulators() && !firestoreEmulatorConnected) {
+      firestoreEmulatorConnected = true;
+      try {
+        connectFirestoreEmulator(cachedDb, "127.0.0.1", 8080);
+      } catch {
+        // already connected during HMR
+      }
+    }
   }
   return cachedDb;
 }
@@ -116,6 +133,14 @@ export function getFirebaseDb(): Firestore {
 export function getFirebaseAuth(): Auth {
   if (!cachedAuth) {
     cachedAuth = getAuth(getFirebaseApp());
+    if (shouldUseFirebaseEmulators() && !authEmulatorConnected) {
+      authEmulatorConnected = true;
+      try {
+        connectAuthEmulator(cachedAuth, "http://127.0.0.1:9099", { disableWarnings: true });
+      } catch {
+        // already connected during HMR
+      }
+    }
   }
   return cachedAuth;
 }
@@ -195,17 +220,37 @@ export function handleFirestoreError(
   throw new Error(serialized);
 }
 
-export async function testFirestoreConnection(): Promise<boolean> {
-  if (typeof window === "undefined") return false;
+export interface FirestoreConnectionStatus {
+  connected: boolean;
+  errorCode?: string;
+  errorMessage?: string;
+}
+
+export async function testFirestoreConnectionDetailed(): Promise<FirestoreConnectionStatus> {
+  if (typeof window === "undefined") return { connected: false, errorCode: "ssr" };
   try {
     await getDocFromServer(doc(getFirebaseDb(), "test", "connection"));
-    return true;
+    return { connected: true };
   } catch (error) {
-    if (error instanceof Error && error.message.includes("the client is offline")) {
+    const errorCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code ?? "")
+        : undefined;
+    const errorMessage = error instanceof Error ? error.message : String(error ?? "");
+    if (errorMessage.includes("the client is offline")) {
       console.error("Please check your Firebase configuration.");
     }
-    return false;
+    return {
+      connected: false,
+      ...(errorCode ? { errorCode } : {}),
+      ...(errorMessage ? { errorMessage } : {}),
+    };
   }
+}
+
+export async function testFirestoreConnection(): Promise<boolean> {
+  const status = await testFirestoreConnectionDetailed();
+  return status.connected;
 }
 
 export async function applyAuthPersistence(rememberBrowser: boolean): Promise<void> {

@@ -24,7 +24,11 @@ import {
   OperationType,
   recordLastWriteSuccess,
 } from "@/lib/firebase";
-import { computeInvoiceBillFields, computeLeaveOverlapDaysInMonth } from "@/lib/domain/mess-ops";
+import {
+  canModifyMealSelection,
+  computeInvoiceBillFields,
+  computeLeaveOverlapDaysInMonth,
+} from "@/lib/domain/mess-ops";
 import type { ParsedStudentRow } from "@/lib/domain/student-import";
 import type {
   AttendanceDoc,
@@ -146,7 +150,7 @@ export async function listUserWorkspaces(uid: string): Promise<UserWorkspaceMemb
 export async function loadWorkspaceAndMember(
   workspaceId: string,
   uid: string,
-): Promise<{ workspace: WorkspaceDoc | null; member: WorkspaceMemberDoc | null }> {
+): Promise<{ workspace: WorkspaceDoc | null; member: WorkspaceMemberDoc | null; error?: string }> {
   const db = getFirebaseDb();
   try {
     const [wsSnap, memberSnap] = await Promise.all([
@@ -159,8 +163,9 @@ export async function loadWorkspaceAndMember(
     const member = memberSnap.exists() ? (memberSnap.data() as WorkspaceMemberDoc) : null;
     return { workspace, member };
   } catch (error) {
-    console.warn("[workspace-firestore] Failed to load workspace context:", error);
-    return { workspace: null, member: null };
+    const msg = error instanceof Error ? error.message : String(error);
+    console.warn("[workspace-firestore] Failed to load workspace context:", msg);
+    return { workspace: null, member: null, error: msg };
   }
 }
 
@@ -960,6 +965,7 @@ export async function removeWorkspaceMemberAtomic(
 export function subscribeWorkspaceMembers(
   workspaceId: string,
   onData: (rows: WorkspaceMemberDoc[]) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const db = getFirebaseDb();
   const q = query(
@@ -971,13 +977,17 @@ export function subscribeWorkspaceMembers(
     (snap) => {
       onData(snap.docs.map((d) => d.data() as WorkspaceMemberDoc));
     },
-    (error) => console.warn("[members] listener warning:", error.message),
+    (error) => {
+      console.warn("[members] listener warning:", error.message);
+      onError?.(error);
+    },
   );
 }
 
 export function subscribeWorkspaceInvites(
   workspaceId: string,
   onData: (rows: WorkspaceInviteDoc[]) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const db = getFirebaseDb();
   const q = query(
@@ -989,7 +999,10 @@ export function subscribeWorkspaceInvites(
     (snap) => {
       onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<WorkspaceInviteDoc, "id">) })));
     },
-    (error) => console.warn("[invites] listener warning:", error.message),
+    (error) => {
+      console.warn("[invites] listener warning:", error.message);
+      onError?.(error);
+    },
   );
 }
 
@@ -997,7 +1010,13 @@ export function subscribeSubcollection<T extends { id: string }>(
   workspaceId: string,
   collectionName: string,
   onData: (rows: T[]) => void,
-  options?: { uidFilterField?: string; uid?: string; orderByField?: string; maxRows?: number },
+  options?: {
+    uidFilterField?: string;
+    uid?: string;
+    orderByField?: string;
+    maxRows?: number;
+    onError?: (error: Error) => void;
+  },
 ): Unsubscribe {
   const db = getFirebaseDb();
   const colRef = collection(db, "workspaces", workspaceId, collectionName);
@@ -1028,6 +1047,7 @@ export function subscribeSubcollection<T extends { id: string }>(
     },
     (error) => {
       console.warn(`[sub:${collectionName}] listener warning:`, error.message);
+      options?.onError?.(error);
     },
   );
 }
@@ -1266,6 +1286,14 @@ export async function upsertWorkspaceBooking(
     note?: string;
   },
 ): Promise<void> {
+  const cutoff = canModifyMealSelection(params.mealType, params.serviceDate);
+  if (!cutoff.allowed) {
+    throw new Error(
+      `Booking deadline has passed for ${params.mealType} on ${params.serviceDate} (${cutoff.cutoffIstLabel}).`,
+    );
+  }
+
+  const boundedGuests = Math.max(0, Math.min(5, Math.round(params.guestCount || 0)));
   const db = getFirebaseDb();
   const docId = sanitizeFirestoreId(`${actor.uid}_${params.serviceDate}_${params.mealType}`);
   const ref = doc(db, "workspaces", workspaceId, "bookings", docId);
@@ -1280,7 +1308,7 @@ export async function upsertWorkspaceBooking(
         serviceDate: params.serviceDate,
         mealType: params.mealType,
         status: params.status,
-        guestCount: Math.max(0, Math.min(5, Math.round(params.guestCount))),
+        guestCount: boundedGuests,
         tiffinRequested: Boolean(params.tiffinRequested),
         ...(params.note?.trim() ? { note: params.note.trim().slice(0, 300) } : {}),
         createdBy: actor.uid,
@@ -1290,7 +1318,7 @@ export async function upsertWorkspaceBooking(
     } else {
       await updateDoc(ref, {
         status: params.status,
-        guestCount: Math.max(0, Math.min(5, Math.round(params.guestCount))),
+        guestCount: boundedGuests,
         tiffinRequested: Boolean(params.tiffinRequested),
         ...(params.note !== undefined ? { note: params.note.trim().slice(0, 300) } : {}),
         updatedAt: serverTimestamp(),
@@ -1299,6 +1327,39 @@ export async function upsertWorkspaceBooking(
     recordLastWriteSuccess();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function cancelPendingLeaveRequestAtomic(
+  workspaceId: string,
+  leaveId: string,
+  actor: AuditActor,
+): Promise<void> {
+  const db = getFirebaseDb();
+  const ref = doc(db, "workspaces", workspaceId, "leaveRequests", leaveId);
+  const path = `workspaces/${workspaceId}/leaveRequests/${leaveId}`;
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      throw new Error("Leave request no longer exists.");
+    }
+    const data = snap.data() as LeaveRequestDoc;
+    if (data.userId !== actor.uid && actor.role !== "admin" && actor.role !== "warden") {
+      throw new Error("You can only cancel your own leave requests.");
+    }
+    if (data.status !== "pending") {
+      throw new Error(`Cannot cancel a leave request that is already ${data.status}.`);
+    }
+    await deleteDoc(ref);
+    recordLastWriteSuccess();
+    await writeAuditLog(workspaceId, actor, {
+      action: "DELETE",
+      targetCollection: "leaveRequests",
+      targetId: leaveId,
+      summary: `Cancelled pending leave request (${data.startDate} to ${data.endDate}, ${data.days}d).`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

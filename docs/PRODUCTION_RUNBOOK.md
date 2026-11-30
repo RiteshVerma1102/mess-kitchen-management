@@ -66,8 +66,9 @@ Before enabling live UPI collections:
 3. **App Check & Quota Alerts**:
    - Enable Firebase App Check (reCAPTCHA Enterprise) for Web to throttle automated abuse against Firestore and Auth.
    - Set GCP billing budget alerts at 50%, 80%, and 100% of monthly forecast.
-4. **Gemini Server Proxy**:
+4. **Gemini Server Proxy & Stateless UPI Token Secret**:
    - Ensure `GEMINI_API_KEY` is only configured server-side (`process.env.GEMINI_API_KEY`) and never exposed as a `VITE_` variable.
+   - Set `FOODFLOW_PAYMENT_SECRET` (random 32-byte hex string) in Vercel / server environment variables so stateless `orderToken` signatures verify seamlessly across cold-started serverless function instances.
 
 ---
 
@@ -79,4 +80,5 @@ npm run typecheck
 npm run lint
 npm run test
 npm run build
+npm run start
 ```

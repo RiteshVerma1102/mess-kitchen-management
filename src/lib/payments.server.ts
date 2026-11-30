@@ -50,7 +50,9 @@ const RATE_LIMIT_PER_MIN = 30;
 const MAX_PAYMENT_BODY_BYTES = 32_768;
 const MAX_STORED_ORDERS = 5_000;
 const MAX_RATE_ENTRIES = 2_000;
-const DEFAULT_STORE_PATH = path.resolve(process.cwd(), ".data", "foodflow-payments-store.json");
+const DEFAULT_STORE_PATH = process.env["VERCEL"]
+  ? path.join("/tmp", "foodflow-payments-store.json")
+  : path.resolve(process.cwd(), ".data", "foodflow-payments-store.json");
 
 let customStorePathForTests: string | null = null;
 let storeLoadedFromDisk = false;
@@ -189,8 +191,9 @@ function getRazorpayTestConfig(): {
 } {
   const keyId = process.env["RAZORPAY_KEY_ID"]?.trim() ?? "";
   const keySecret = process.env["RAZORPAY_KEY_SECRET"]?.trim() ?? "";
-  const webhookSecret =
-    process.env["RAZORPAY_WEBHOOK_SECRET"]?.trim() || keySecret || EPHEMERAL_TEST_HMAC_SECRET;
+  const sharedServerSecret = process.env["FOODFLOW_PAYMENT_SECRET"]?.trim() ?? "";
+  const effectiveSecret = keySecret || sharedServerSecret || EPHEMERAL_TEST_HMAC_SECRET;
+  const webhookSecret = process.env["RAZORPAY_WEBHOOK_SECRET"]?.trim() || effectiveSecret;
 
   if (keyId && !keyId.startsWith("rzp_test_")) {
     return {
@@ -204,10 +207,48 @@ function getRazorpayTestConfig(): {
 
   return {
     keyId: keyId || "rzp_test_foodflow_demo",
-    keySecret: keySecret || EPHEMERAL_TEST_HMAC_SECRET,
+    keySecret: effectiveSecret,
     webhookSecret,
     hasLiveGatewayKeys: Boolean(keyId.startsWith("rzp_test_") && keySecret),
   };
+}
+
+export function signPaymentOrderToken(order: TestPaymentOrderRecord, secret: string): string {
+  const payloadB64 = Buffer.from(JSON.stringify(order), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(payloadB64).digest("base64url");
+  return `${payloadB64}.${sig}`;
+}
+
+export function verifyPaymentOrderToken(
+  token: string,
+  secret: string,
+): TestPaymentOrderRecord | null {
+  const parts = token.trim().split(".");
+  if (parts.length !== 2) return null;
+  const [payloadB64, sigB64] = parts as [string, string];
+  if (!payloadB64 || !sigB64) return null;
+  const expectedSig = crypto.createHmac("sha256", secret).update(payloadB64).digest("base64url");
+  const a = Buffer.from(expectedSig, "utf8");
+  const b = Buffer.from(sigB64, "utf8");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, "base64url").toString("utf8"),
+    ) as TestPaymentOrderRecord;
+    if (
+      !parsed ||
+      typeof parsed.orderId !== "string" ||
+      typeof parsed.workspaceId !== "string" ||
+      typeof parsed.invoiceId !== "string" ||
+      typeof parsed.payerUid !== "string" ||
+      typeof parsed.amountPaise !== "number"
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export function computeRazorpayOrderSignature(
@@ -468,6 +509,7 @@ export async function handlePaymentsApiRequest(request: Request): Promise<Respon
           idempotentHit: true,
           keyId: cfg.keyId,
           order: existing,
+          orderToken: signPaymentOrderToken(existing, cfg.keySecret),
           ...(existing.mode === "simulated_test"
             ? {
                 testCheckoutToken: {
@@ -557,6 +599,7 @@ export async function handlePaymentsApiRequest(request: Request): Promise<Respon
       idempotentHit: false,
       keyId: cfg.keyId,
       order: record,
+      orderToken: signPaymentOrderToken(record, cfg.keySecret),
       ...(mode === "simulated_test"
         ? {
             testCheckoutToken: {
@@ -607,7 +650,16 @@ export async function handlePaymentsApiRequest(request: Request): Promise<Respon
       return jsonResponse({ error: "orderId, paymentId, and signature are required." }, 400);
     }
 
-    const order = ordersById.get(orderId);
+    let order = ordersById.get(orderId);
+    if (!order && typeof body["orderToken"] === "string" && body["orderToken"].trim()) {
+      const rehydrated = verifyPaymentOrderToken(body["orderToken"], cfg.keySecret);
+      if (rehydrated && rehydrated.orderId === orderId) {
+        ordersById.set(orderId, rehydrated);
+        orderIdByIdempotencyKey.set(rehydrated.idempotencyKey, orderId);
+        persistStoreToDisk();
+        order = rehydrated;
+      }
+    }
     if (!order) {
       return jsonResponse({ error: `Order ${orderId} was not found on server.` }, 404);
     }

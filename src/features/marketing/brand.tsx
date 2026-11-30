@@ -40,7 +40,7 @@ export function BrandLogo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandMark />
-      <span className="font-display text-xl font-semibold tracking-tight text-ink">
+      <span className="font-display text-xl font-semibold tracking-tight text-foreground">
         Food<span className="text-primary">Flow</span>
       </span>
     </span>

@@ -94,19 +94,20 @@ export function ContactInquiryForm({ compact = false }: { compact?: boolean }) {
 
   if (submittedRef) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 text-center">
-        <CheckCircle2 className="mx-auto size-10 text-emerald-700" />
-        <h3 className="mt-3 font-display text-xl font-bold text-[#0F3D3A]">
+      <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center">
+        <CheckCircle2 className="mx-auto size-10 text-primary" />
+        <h3 className="mt-3 font-display text-xl font-bold text-foreground">
           Thank you — Inquiry Saved
         </h3>
-        <p className="mt-1.5 text-sm text-[#334155]">
-          Reference ID: <span className="font-mono font-semibold">{submittedRef}</span>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Reference ID:{" "}
+          <span className="font-mono font-semibold text-foreground">{submittedRef}</span>
         </p>
-        <p className="mt-2 text-xs text-[#475569]">
+        <p className="mt-2 text-xs text-muted-foreground">
           We received your campus inquiry in Firestore. For urgent hostel onboarding, write to{" "}
           <a
             href="mailto:vermaritesh24106867@gmail.com"
-            className="font-semibold text-[#087E8B] underline"
+            className="font-semibold text-primary underline hover:text-primary/80"
           >
             vermaritesh24106867@gmail.com
           </a>
@@ -231,7 +232,7 @@ export function ContactInquiryForm({ compact = false }: { compact?: boolean }) {
       <Button
         type="submit"
         disabled={submitting}
-        className="min-h-[44px] w-full rounded-full bg-[#087E8B] px-6 text-sm font-bold text-white hover:bg-[#066873] sm:w-auto"
+        className="min-h-[44px] w-full rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:w-auto"
       >
         {submitting ? (
           <>

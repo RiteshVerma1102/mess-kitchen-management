@@ -30,6 +30,8 @@ import { BrandLogo, BrandMark } from "@/features/marketing/brand";
 import { useFirebaseAuth } from "@/components/firebase-provider";
 import { formatFirebaseAuthError, verifyAndConfirmPasswordReset } from "@/lib/firebase";
 import { TRANSLATIONS } from "@/lib/i18n";
+import { ThemeToggle } from "@/lib/theme";
+import { PWAInstallButton } from "@/components/pwa-controls";
 
 type AuthMode = "signin" | "signup" | "forgot";
 
@@ -382,14 +384,15 @@ export function AuthPage({
           </div>
 
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-8 gap-1.5 rounded-full border-[#DFE4DD] bg-white px-3 text-xs font-semibold text-[#172C29]"
+              className="h-9 min-h-[44px] gap-1.5 rounded-full border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted"
               onClick={() => void setLanguage(language === "en" ? "hi" : "en")}
             >
-              <Languages className="size-3.5 text-[#0B5D55]" />
+              <Languages className="size-3.5 text-primary" />
               {language === "en" ? "हिन्दी" : "English"}
             </Button>
 
@@ -397,7 +400,7 @@ export function AuthPage({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-xs font-medium text-[#526761] hover:text-[#172C29]"
+                className="min-h-[44px] text-xs font-medium text-muted-foreground hover:text-foreground"
                 onClick={() => handleNavigateMode("signin")}
               >
                 <ChevronLeft className="mr-1 size-4" /> Back
@@ -491,16 +494,16 @@ export function AuthPage({
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#DFE4DD] bg-white p-7 shadow-xs sm:p-9">
+            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-8">
               <div className="mb-6">
                 {mode !== "forgot" && (
-                  <div className="mb-5 flex rounded-lg border border-[#DFE4DD] bg-[#FAF8F2] p-1">
+                  <div className="mb-5 flex rounded-xl border border-border bg-muted p-1">
                     <button
                       type="button"
-                      className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-all ${
+                      className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-all ${
                         mode === "signin"
-                          ? "bg-white text-[#172C29] shadow-xs"
-                          : "text-[#526761] hover:text-[#172C29]"
+                          ? "bg-card text-foreground shadow-xs font-bold"
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                       onClick={() => handleNavigateMode("signin")}
                     >
@@ -508,10 +511,10 @@ export function AuthPage({
                     </button>
                     <button
                       type="button"
-                      className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-all ${
+                      className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-all ${
                         mode === "signup"
-                          ? "bg-white text-[#172C29] shadow-xs"
-                          : "text-[#526761] hover:text-[#172C29]"
+                          ? "bg-card text-foreground shadow-xs font-bold"
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                       onClick={() => handleNavigateMode("signup")}
                     >
@@ -521,18 +524,18 @@ export function AuthPage({
                 )}
 
                 {defaultPlan && mode === "signup" && (
-                  <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#FFF1C7] px-3 py-1 text-xs font-bold text-[#0F3D3A]">
+                  <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-saffron-soft px-3 py-1 text-xs font-bold text-saffron-foreground">
                     Plan: <span className="capitalize">{defaultPlan}</span>
                   </div>
                 )}
-                <h2 className="font-display text-2xl font-bold tracking-tight text-[#172C29]">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
                   {mode === "signup"
                     ? t.auth.setupWorkspaceTitle
                     : mode === "forgot"
                       ? t.auth.resetPassword
                       : t.auth.welcomeBack}
                 </h2>
-                <p className="mt-1.5 text-sm text-[#526761]">
+                <p className="mt-1.5 text-sm text-muted-foreground">
                   {mode === "signup"
                     ? "Create your verified account, then configure your mess or join via invite code."
                     : mode === "forgot"

@@ -61,6 +61,7 @@ import { formatWorkspaceRole, isPageAllowedForRole } from "@/lib/domain/workspac
 import type { FoodFlowPage } from "@/lib/foodflow-data";
 import { navigationGroups, systemNavigation } from "@/lib/foodflow-data";
 import { TRANSLATIONS } from "@/lib/i18n";
+import { ThemeToggle } from "@/lib/theme";
 
 type FoodFlowShellProps = {
   children: React.ReactNode;
@@ -543,6 +544,8 @@ export function FoodFlowShell({
               <Sparkles className="size-3.5 text-primary" />
               <span className="hidden sm:inline">{t.askFoodFlow}</span>
             </Button>
+
+            <ThemeToggle />
 
             <Button
               variant="ghost"

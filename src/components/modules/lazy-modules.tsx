@@ -270,6 +270,7 @@ export function BillingPaymentsModule({
         ok?: boolean;
         error?: string;
         order?: { orderId: string; status: string; amountPaise: number };
+        orderToken?: string;
         testCheckoutToken?: { paymentId: string; signature: string };
       };
       if (!orderRes.ok || !orderJson.order) {
@@ -284,6 +285,7 @@ export function BillingPaymentsModule({
         },
         body: JSON.stringify({
           orderId: orderJson.order.orderId,
+          orderToken: orderJson.orderToken,
           paymentId:
             orderJson.testCheckoutToken?.paymentId ||
             `pay_test_${orderJson.order.orderId.slice(-8)}`,
@@ -2048,8 +2050,11 @@ export function DataHealthCard() {
     activeWorkspace,
     role,
     firestoreConnected,
+    firestoreDiagnostic,
+    workspaceError,
     lastWriteIso,
     markWriteRecorded,
+    refreshWorkspaceContext,
     language,
   } = useFirebaseAuth();
   const t = TRANSLATIONS[language];
@@ -2205,9 +2210,20 @@ export function DataHealthCard() {
         </div>
       )}
 
-      {diagError && (
-        <div className="mx-5 mb-5 rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-xs text-destructive break-words">
-          {diagError}
+      {(diagError || workspaceError || (!firestoreConnected && firestoreDiagnostic)) && (
+        <div className="mx-5 mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-xs text-destructive break-words">
+          <span>
+            {diagError || workspaceError || `Firestore connection issue: ${firestoreDiagnostic}`}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 rounded-full border-destructive/30 bg-card text-[11px] text-destructive"
+            onClick={() => void refreshWorkspaceContext()}
+          >
+            Retry Sync
+          </Button>
         </div>
       )}
     </section>
