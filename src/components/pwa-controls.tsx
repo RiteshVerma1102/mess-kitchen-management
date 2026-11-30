@@ -98,7 +98,7 @@ export function useOnlineStatus() {
       const timeout = window.setTimeout(() => controller?.abort(), 3000);
       try {
         const res = await fetch("/api/health", {
-          method: "HEAD",
+          method: "GET",
           cache: "no-store",
           signal: controller.signal,
         });

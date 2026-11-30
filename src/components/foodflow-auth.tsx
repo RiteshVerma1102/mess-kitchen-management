@@ -472,31 +472,31 @@ export function AuthPage({
 
         <div className="mx-auto my-auto w-full max-w-[440px] py-6">
           {authLoading ? (
-            <div className="rounded-2xl border border-[#DFE4DD] bg-white p-8 text-center shadow-xs">
-              <LoaderCircle className="mx-auto size-8 animate-spin text-[#0B5D55]" />
-              <p className="mt-3 text-xs font-semibold text-[#526761]">
+            <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-xs">
+              <LoaderCircle className="mx-auto size-8 animate-spin text-primary" />
+              <p className="mt-3 text-xs font-semibold text-muted-foreground">
                 Checking authentication session...
               </p>
             </div>
           ) : showConfirmation ? (
-            <div className="rounded-2xl border border-[#DFE4DD] bg-white p-8 shadow-sm">
-              <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-[#E5F5F4] text-[#0B5D55]">
+            <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
+              <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
                 <Mail className="size-6" />
               </div>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-[#172C29]">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
                 {showConfirmation === "forgot" ? "Check your email" : t.auth.verifyEmailTitle}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#526761]">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {showConfirmation === "forgot" ? (
                   <>
                     We sent a password reset link to{" "}
-                    <span className="font-semibold text-[#172C29]">{confirmationEmail}</span>.
+                    <span className="font-semibold text-foreground">{confirmationEmail}</span>.
                     Follow the link to choose a new password.
                   </>
                 ) : (
                   <>
                     We sent a verification link to{" "}
-                    <span className="font-semibold text-[#172C29]">
+                    <span className="font-semibold text-foreground">
                       {confirmationEmail || user?.email}
                     </span>
                     . Click the link in your inbox, then tap below to enter your workspace.
@@ -505,7 +505,7 @@ export function AuthPage({
               </p>
 
               {errorBanner && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
                   <AlertCircle className="mt-0.5 size-4 shrink-0" />
                   <span>{errorBanner}</span>
                 </div>
@@ -518,7 +518,7 @@ export function AuthPage({
                       type="button"
                       disabled={isLoading}
                       onClick={() => void handleCheckVerified()}
-                      className="w-full bg-[#0B5D55] font-semibold text-white hover:bg-[#084740]"
+                      className="w-full bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
                     >
                       {isLoading ? (
                         <LoaderCircle className="mr-2 size-4 animate-spin" />
@@ -532,7 +532,7 @@ export function AuthPage({
                       variant="outline"
                       disabled={resendCooldown > 0 || isLoading}
                       onClick={() => void handleResend()}
-                      className="w-full border-[#DFE4DD] text-sm text-[#172C29] hover:bg-[#FAF8F2]"
+                      className="w-full border-border bg-background text-sm text-foreground hover:bg-muted"
                     >
                       {resendCooldown > 0
                         ? `Resend in ${resendCooldown}s`
@@ -545,8 +545,8 @@ export function AuthPage({
                   variant={showConfirmation === "forgot" ? "default" : "ghost"}
                   className={
                     showConfirmation === "forgot"
-                      ? "w-full bg-[#0B5D55] font-medium text-white hover:bg-[#084740]"
-                      : "w-full text-xs text-[#526761]"
+                      ? "w-full bg-primary font-medium text-primary-foreground hover:bg-primary/90"
+                      : "w-full text-xs text-muted-foreground hover:text-foreground"
                   }
                   onClick={() => void handleNavigateMode("signin")}
                 >
@@ -606,14 +606,14 @@ export function AuthPage({
               </div>
 
               {errorBanner && (
-                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="mt-0.5 size-4 shrink-0" />
                     <div className="space-y-2">
                       <p className="leading-relaxed font-medium">{errorBanner}</p>
                       {unauthorizedHost && (
-                        <div className="flex items-center gap-2 rounded-lg bg-white px-2.5 py-1.5 border border-red-200">
-                          <code className="flex-1 truncate font-mono text-[11px] text-[#172C29]">
+                        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-background px-2.5 py-1.5 dark:border-red-900/50">
+                          <code className="flex-1 truncate font-mono text-[11px] text-foreground">
                             {unauthorizedHost}
                           </code>
                           <button
@@ -622,7 +622,7 @@ export function AuthPage({
                               void navigator.clipboard.writeText(unauthorizedHost);
                               toast.success("Hostname copied for Firebase Console");
                             }}
-                            className="inline-flex items-center gap-1 font-bold text-[#0B5D55]"
+                            className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
                           >
                             <Copy className="size-3" /> Copy
                           </button>
@@ -638,7 +638,7 @@ export function AuthPage({
                   <Button
                     type="button"
                     variant="outline"
-                    className="foodflow-google-button relative flex h-11 w-full items-center justify-center gap-3 rounded-lg text-sm font-medium text-[#172C29]"
+                    className="foodflow-google-button relative flex h-11 w-full items-center justify-center gap-3 rounded-lg border-border bg-background text-sm font-medium text-foreground hover:bg-muted dark:bg-secondary/60 dark:text-foreground dark:hover:bg-secondary"
                     disabled={isLoading}
                     onClick={() => void handleGoogleSignIn()}
                   >
@@ -663,10 +663,10 @@ export function AuthPage({
                     {t.auth.continueWithGoogle}
                   </Button>
 
-                  <div className="my-5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-wider text-[#526761]">
-                    <span className="h-px flex-1 bg-[#DFE4DD]" />
+                  <div className="my-5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" />
                     <span>Or continue with email</span>
-                    <span className="h-px flex-1 bg-[#DFE4DD]" />
+                    <span className="h-px flex-1 bg-border" />
                   </div>
                 </>
               )}
@@ -674,7 +674,7 @@ export function AuthPage({
               <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)} noValidate>
                 {mode === "signup" && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="signup-name" className="text-xs font-semibold text-[#172C29]">
+                    <Label htmlFor="signup-name" className="text-xs font-semibold text-foreground">
                       Full Name
                     </Label>
                     <Input
@@ -684,14 +684,14 @@ export function AuthPage({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Rajesh Kumar"
-                      className="h-10 border-[#DFE4DD] focus-visible:ring-[#0B5D55]"
+                      className="h-10 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
                       required
                     />
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="email-address" className="text-xs font-semibold text-[#172C29]">
+                  <Label htmlFor="email-address" className="text-xs font-semibold text-foreground">
                     Email Address
                   </Label>
                   <Input
@@ -701,7 +701,7 @@ export function AuthPage({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@institution.edu"
-                    className="h-10 border-[#DFE4DD] focus-visible:ring-[#0B5D55]"
+                    className="h-10 border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
                     required
                   />
                 </div>
@@ -711,14 +711,14 @@ export function AuthPage({
                     <div className="flex items-center justify-between">
                       <Label
                         htmlFor="account-password"
-                        className="text-xs font-semibold text-[#172C29]"
+                        className="text-xs font-semibold text-foreground"
                       >
                         Password
                       </Label>
                       {mode === "signin" && (
                         <button
                           type="button"
-                          className="text-xs font-medium text-[#0B5D55] hover:underline"
+                          className="text-xs font-medium text-primary hover:underline"
                           onClick={() => void handleNavigateMode("forgot")}
                         >
                           {t.auth.forgotPassword}
@@ -734,12 +734,12 @@ export function AuthPage({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="At least 8 characters"
-                        className="h-10 border-[#DFE4DD] pr-10 focus-visible:ring-[#0B5D55]"
+                        className="h-10 border-input bg-background pr-10 text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
                         required
                       />
                       <button
                         type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#526761] hover:text-[#172C29]"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
@@ -750,12 +750,12 @@ export function AuthPage({
                     {mode === "signup" && password && (
                       <div className="space-y-1.5 pt-1.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-[#526761]">Strength:</span>
-                          <span className="font-semibold text-[#172C29]">
+                          <span className="text-muted-foreground">Strength:</span>
+                          <span className="font-semibold text-foreground">
                             {passwordStrength.label}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DFE4DD]">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                           <div
                             className={`h-full transition-all duration-300 ${passwordStrength.color}`}
                             style={{ width: `${passwordStrength.percent}%` }}
@@ -770,7 +770,7 @@ export function AuthPage({
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="confirm-password"
-                      className="text-xs font-semibold text-[#172C29]"
+                      className="text-xs font-semibold text-foreground"
                     >
                       Confirm Password
                     </Label>
@@ -783,12 +783,12 @@ export function AuthPage({
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Re-enter your password"
-                        className="h-10 border-[#DFE4DD] pr-10 focus-visible:ring-[#0B5D55]"
+                        className="h-10 border-input bg-background pr-10 text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
                         required
                       />
                       <button
                         type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#526761] hover:text-[#172C29]"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         aria-label={
                           showConfirmPassword ? "Hide confirm password" : "Show confirm password"
@@ -811,7 +811,10 @@ export function AuthPage({
                       checked={rememberMe}
                       onCheckedChange={(checked) => setRememberMe(Boolean(checked))}
                     />
-                    <label htmlFor="remember" className="cursor-pointer text-xs text-[#526761]">
+                    <label
+                      htmlFor="remember"
+                      className="cursor-pointer text-xs text-muted-foreground"
+                    >
                       {t.auth.rememberBrowser}
                     </label>
                   </div>
@@ -827,19 +830,19 @@ export function AuthPage({
                     />
                     <label
                       htmlFor="terms"
-                      className="cursor-pointer text-xs leading-normal text-[#526761]"
+                      className="cursor-pointer text-xs leading-normal text-muted-foreground"
                     >
                       I agree to the{" "}
                       <Link
                         to="/terms"
-                        className="font-medium text-[#0B5D55] underline-offset-2 hover:underline"
+                        className="font-medium text-primary underline-offset-2 hover:underline"
                       >
                         Institutional Kitchen Terms
                       </Link>{" "}
                       and{" "}
                       <Link
                         to="/privacy"
-                        className="font-medium text-[#0B5D55] underline-offset-2 hover:underline"
+                        className="font-medium text-primary underline-offset-2 hover:underline"
                       >
                         Multi-Tenant Data Privacy Policy
                       </Link>
@@ -850,7 +853,7 @@ export function AuthPage({
 
                 <Button
                   type="submit"
-                  className="h-11 w-full bg-[#0B5D55] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#084740]"
+                  className="h-11 w-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
                   disabled={isLoading}
                 >
                   {isLoading ? (
@@ -873,22 +876,22 @@ export function AuthPage({
               </form>
 
               {mode !== "forgot" ? (
-                <div className="mt-5 text-center text-xs text-[#526761]">
+                <div className="mt-5 text-center text-xs text-muted-foreground">
                   {mode === "signup" ? "Already have an account?" : "New to FoodFlow?"}{" "}
                   <button
                     type="button"
-                    className="font-semibold text-[#0B5D55] hover:underline"
+                    className="font-semibold text-primary hover:underline"
                     onClick={() => void handleNavigateMode(mode === "signup" ? "signin" : "signup")}
                   >
                     {mode === "signup" ? "Sign in" : "Create account"}
                   </button>
                 </div>
               ) : (
-                <div className="mt-5 text-center text-xs text-[#526761]">
+                <div className="mt-5 text-center text-xs text-muted-foreground">
                   Remember your password?{" "}
                   <button
                     type="button"
-                    className="font-semibold text-[#0B5D55] hover:underline"
+                    className="font-semibold text-primary hover:underline"
                     onClick={() => void handleNavigateMode("signin")}
                   >
                     Back to sign in
@@ -897,11 +900,11 @@ export function AuthPage({
               )}
 
               {mode === "signin" && (
-                <div className="mt-4 space-y-2 border-t border-[#DFE4DD] pt-4">
+                <div className="mt-4 space-y-2 border-t border-border pt-4">
                   <div className="text-center">
                     <button
                       type="button"
-                      className="text-xs font-semibold text-[#0B5D55] hover:underline"
+                      className="text-xs font-semibold text-primary hover:underline"
                       onClick={() => setShowInviteBox((prev) => !prev)}
                     >
                       {language === "hi" ? "क्या आपके पास आमंत्रण कोड है?" : "Have an invite code?"}
@@ -909,18 +912,18 @@ export function AuthPage({
                   </div>
 
                   {showInviteBox && (
-                    <div className="flex gap-2 rounded-xl border border-[#DFE4DD] bg-[#FAF8F2] p-2.5">
+                    <div className="flex gap-2 rounded-xl border border-border bg-muted/60 p-2.5">
                       <Input
                         value={inviteCodeInput}
                         onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
                         placeholder="FF-ABC123"
-                        className="h-9 bg-white text-xs font-mono uppercase"
+                        className="h-9 bg-background text-xs font-mono uppercase text-foreground"
                       />
                       <Button
                         type="button"
                         size="sm"
                         disabled={joiningInvite || !inviteCodeInput.trim()}
-                        className="h-9 bg-[#0B5D55] text-xs font-semibold text-white"
+                        className="h-9 bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                         onClick={() => {
                           const clean = inviteCodeInput.trim().toUpperCase();
                           if (!clean) return;
@@ -941,7 +944,7 @@ export function AuthPage({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-9 w-full text-xs font-medium text-[#526761] hover:bg-[#FAF8F2] hover:text-[#172C29]"
+                    className="h-9 w-full text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                     onClick={() => {
                       if (onExploreDemo) {
                         onExploreDemo();
@@ -966,7 +969,7 @@ export function AuthPage({
           )}
         </div>
 
-        <div className="text-center text-xs text-[#526761]">© 2026 FoodFlow</div>
+        <div className="text-center text-xs text-muted-foreground">© 2026 FoodFlow</div>
       </main>
     </div>
   );
@@ -1015,40 +1018,43 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAF8F2] px-4 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center gap-3">
           <BrandLogo />
         </div>
 
-        <div className="rounded-2xl border border-[#DFE4DD] bg-white p-8 shadow-xs">
+        <div className="rounded-2xl border border-border bg-card p-8 shadow-xs">
           {isSuccess ? (
             <div className="space-y-4 text-center">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-100 text-[#16A36A]">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-100 text-[#16A36A] dark:bg-emerald-950/60 dark:text-emerald-400">
                 <Check className="size-6" />
               </div>
-              <h2 className="font-display text-2xl font-bold text-[#172C29]">Password Updated</h2>
-              <p className="text-sm text-[#526761]">
+              <h2 className="font-display text-2xl font-bold text-foreground">Password Updated</h2>
+              <p className="text-sm text-muted-foreground">
                 Your FoodFlow password has been reset successfully.
               </p>
-              <Button asChild className="w-full bg-[#0B5D55] text-white hover:bg-[#084740]">
+              <Button
+                asChild
+                className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+              >
                 <Link to="/login">Sign In Now</Link>
               </Button>
             </div>
           ) : oobCode ? (
             <div>
               <div className="mb-6">
-                <h1 className="font-display text-2xl font-bold text-[#172C29]">
+                <h1 className="font-display text-2xl font-bold text-foreground">
                   Set a new password
                 </h1>
-                <p className="mt-1 text-sm text-[#526761]">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Enter a new password of at least 8 characters for your FoodFlow account.
                 </p>
               </div>
 
               <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-password" className="text-xs font-semibold text-[#172C29]">
+                  <Label htmlFor="new-password" className="text-xs font-semibold text-foreground">
                     New Password
                   </Label>
                   <div className="relative">
@@ -1060,12 +1066,12 @@ export function ResetPasswordPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="At least 8 characters"
-                      className="h-10 border-[#DFE4DD] pr-10 focus-visible:ring-[#0B5D55]"
+                      className="h-10 border-input bg-background pr-10 text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
                       required
                     />
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#526761] hover:text-[#172C29]"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
@@ -1077,7 +1083,7 @@ export function ResetPasswordPage() {
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="confirm-new-password"
-                    className="text-xs font-semibold text-[#172C29]"
+                    className="text-xs font-semibold text-foreground"
                   >
                     Confirm New Password
                   </Label>
@@ -1090,12 +1096,12 @@ export function ResetPasswordPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter your new password"
-                      className="h-10 border-[#DFE4DD] pr-10 focus-visible:ring-[#0B5D55]"
+                      className="h-10 border-input bg-background pr-10 text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
                       required
                     />
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#526761] hover:text-[#172C29]"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                     >
@@ -1110,7 +1116,7 @@ export function ResetPasswordPage() {
 
                 <Button
                   type="submit"
-                  className="h-11 w-full bg-[#0B5D55] text-sm font-semibold text-white shadow-sm hover:bg-[#084740]"
+                  className="h-11 w-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
                   disabled={isLoading}
                 >
                   {isLoading ? (
@@ -1124,17 +1130,21 @@ export function ResetPasswordPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex size-11 items-center justify-center rounded-full bg-amber-100 text-[#E9A23B]">
+              <div className="flex size-11 items-center justify-center rounded-full bg-amber-100 text-[#E9A23B] dark:bg-amber-950/60 dark:text-amber-300">
                 <KeyRound className="size-5" />
               </div>
-              <h2 className="font-display text-xl font-bold text-[#172B3A]">
+              <h2 className="font-display text-xl font-bold text-foreground">
                 Recovery Link Required
               </h2>
-              <p className="text-sm leading-relaxed text-[#718096]">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Open the password reset link sent to your email address to reset your password.
               </p>
               <div className="pt-2">
-                <Button asChild variant="outline" className="w-full border-[#E5EAF0]">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full border-border bg-background text-foreground hover:bg-muted"
+                >
                   <Link to="/forgot-password">Request a reset link</Link>
                 </Button>
               </div>
