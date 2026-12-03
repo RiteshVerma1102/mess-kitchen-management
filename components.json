@@ -2,9 +2,9 @@
   "$schema": "https://ui.shadcn.com/schema.json",
   "style": "new-york",
   "rsc": false,
-  "tsx": true,
+  "tsx": false,
   "tailwind": {
-    "css": "src/styles.css",
+    "css": "src/CSS/styles.css",
     "baseColor": "slate",
     "cssVariables": true,
     "prefix": ""
@@ -12,11 +12,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@/React/components",
+    "utils": "@/JavaScript/lib/utils",
+    "ui": "@/React/components/ui",
+    "lib": "@/JavaScript/lib",
+    "hooks": "@/React/hooks"
   },
   "registries": {}
 }

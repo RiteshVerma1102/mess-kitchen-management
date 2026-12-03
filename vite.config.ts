@@ -40,6 +40,7 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       tsconfigPaths({ projects: ["./tsconfig.json"] }),
       tanstackStart({
+        router: { routesDirectory: "React/routes", generatedRouteTree: "JavaScript/routeTree.gen.js", disableTypes: true },
         server: { entry: "server" },
       }),
       command === "build" ? nitro() : undefined,
